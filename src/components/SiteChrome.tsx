@@ -5,9 +5,13 @@ import { Menu, X } from "lucide-react";
 const LINKS = [
   { to: "/", label: "Index" },
   { to: "/studio", label: "Studio" },
+  { to: "/features", label: "Features" },
+  { to: "/how-it-works", label: "Process" },
   { to: "/gallery", label: "Vault" },
+  { to: "/faq", label: "FAQ" },
   { to: "/manifesto", label: "Manifesto" },
 ] as const;
+
 
 export function SiteNav() {
   const [open, setOpen] = useState(false);

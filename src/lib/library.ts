@@ -9,9 +9,14 @@ export type Clip = {
   prompt: string;
   createdAt: number;
   blob: Blob;
+  style?: string;
+  aspect?: string;
+  seconds?: string;
+  favorite?: boolean;
 };
 
 export type ClipMeta = Omit<Clip, "blob">;
+
 
 const DB_NAME = "monolith-clips";
 const STORE = "clips";
@@ -62,6 +67,23 @@ export async function deleteClip(id: string): Promise<void> {
   if (!isBrowser()) return;
   await tx("readwrite", (s) => s.delete(id));
 }
+
+/** Toggle the favourite flag on a stored clip. */
+export async function toggleFavorite(id: string): Promise<void> {
+  if (!isBrowser()) return;
+  const clip = await tx<Clip | undefined>("readonly", (s) => s.get(id) as IDBRequest<Clip>);
+  if (!clip) return;
+  await tx("readwrite", (s) => s.put({ ...clip, favorite: !clip.favorite }));
+}
+
+/** Rename a stored clip's title. */
+export async function renameClip(id: string, idea: string): Promise<void> {
+  if (!isBrowser()) return;
+  const clip = await tx<Clip | undefined>("readonly", (s) => s.get(id) as IDBRequest<Clip>);
+  if (!clip) return;
+  await tx("readwrite", (s) => s.put({ ...clip, idea }));
+}
+
 
 export async function clearClips(): Promise<void> {
   if (!isBrowser()) return;
