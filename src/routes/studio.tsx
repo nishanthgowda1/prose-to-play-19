@@ -455,7 +455,9 @@ function Studio() {
                 <p className="inline-flex items-center gap-2 text-xs text-muted-foreground">
                   {saved ? (
                     <>
-                      <Check className="size-4 text-primary" /> Saved to your vault
+                      <Check className="size-4 text-primary" />{" "}
+                      {user ? "Saved to your account" : "Saved to this browser"}
+
                     </>
                   ) : (
                     "Clip ready"
