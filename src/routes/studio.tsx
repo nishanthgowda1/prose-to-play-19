@@ -57,6 +57,8 @@ function Studio() {
   const expand = useServerFn(expandPrompt);
   const start = useServerFn(startVideo);
   const poll = useServerFn(pollVideo);
+  const { user } = useAuth();
+
 
   const [idea, setIdea] = useState("");
   const [prompt, setPrompt] = useState("");
