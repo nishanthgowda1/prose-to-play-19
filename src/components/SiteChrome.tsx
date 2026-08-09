@@ -119,7 +119,27 @@ export function SiteNav() {
               </Link>
             </li>
           ))}
+          <li className="border-b border-border/60">
+            {user ? (
+              <button
+                type="button"
+                onClick={signOut}
+                className="block w-full py-4 text-left text-sm tracking-[0.22em] uppercase"
+              >
+                Sign out
+              </button>
+            ) : (
+              <Link
+                to="/auth"
+                onClick={() => setOpen(false)}
+                className="block py-4 text-sm tracking-[0.22em] uppercase"
+              >
+                Sign in
+              </Link>
+            )}
+          </li>
         </ul>
+
       )}
     </header>
   );
