@@ -1,6 +1,10 @@
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
+import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { Menu, X } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/lib/auth";
+
 
 const LINKS = [
   { to: "/", label: "Index" },
@@ -16,6 +20,18 @@ const LINKS = [
 export function SiteNav() {
   const [open, setOpen] = useState(false);
   const [solid, setSolid] = useState(false);
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+
+  const signOut = async () => {
+    await queryClient.cancelQueries();
+    queryClient.clear();
+    await supabase.auth.signOut();
+    setOpen(false);
+    void navigate({ to: "/auth", replace: true });
+  };
+
 
   useEffect(() => {
     const onScroll = () => setSolid(window.scrollY > 24);
@@ -57,7 +73,27 @@ export function SiteNav() {
               Generate
             </Link>
           </li>
+          <li>
+            {user ? (
+              <button
+                type="button"
+                onClick={signOut}
+                title={user.email ?? undefined}
+                className="text-xs tracking-[0.22em] text-muted-foreground uppercase transition-colors hover:text-foreground"
+              >
+                Sign out
+              </button>
+            ) : (
+              <Link
+                to="/auth"
+                className="text-xs tracking-[0.22em] text-muted-foreground uppercase transition-colors hover:text-foreground"
+              >
+                Sign in
+              </Link>
+            )}
+          </li>
         </ul>
+
 
         <button
           type="button"
@@ -83,7 +119,27 @@ export function SiteNav() {
               </Link>
             </li>
           ))}
+          <li className="border-b border-border/60">
+            {user ? (
+              <button
+                type="button"
+                onClick={signOut}
+                className="block w-full py-4 text-left text-sm tracking-[0.22em] uppercase"
+              >
+                Sign out
+              </button>
+            ) : (
+              <Link
+                to="/auth"
+                onClick={() => setOpen(false)}
+                className="block py-4 text-sm tracking-[0.22em] uppercase"
+              >
+                Sign in
+              </Link>
+            )}
+          </li>
         </ul>
+
       )}
     </header>
   );

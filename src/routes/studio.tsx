@@ -6,6 +6,9 @@ import { ArrowRight, Check, Download, Loader2, Sparkles, Wand2 } from "lucide-re
 import { SiteFooter, SiteNav } from "@/components/SiteChrome";
 import { expandPrompt, pollVideo, startVideo } from "@/lib/video.functions";
 import { dataUrlToBlob, saveClip } from "@/lib/library";
+import { saveCloudClip } from "@/lib/cloud-clips";
+import { useAuth } from "@/lib/auth";
+
 import {
   ASPECTS,
   CAMERA_MOVES,
@@ -54,6 +57,8 @@ function Studio() {
   const expand = useServerFn(expandPrompt);
   const start = useServerFn(startVideo);
   const poll = useServerFn(pollVideo);
+  const { user } = useAuth();
+
 
   const [idea, setIdea] = useState("");
   const [prompt, setPrompt] = useState("");
@@ -104,22 +109,36 @@ function Studio() {
   });
 
   const store = async (dataUrl: string, usedPrompt: string) => {
+    const title = idea.trim() || usedPrompt.slice(0, 80);
+    const blob = dataUrlToBlob(dataUrl);
     try {
-      await saveClip({
-        id: crypto.randomUUID(),
-        idea: idea.trim() || usedPrompt.slice(0, 80),
-        prompt: usedPrompt,
-        createdAt: Date.now(),
-        blob: dataUrlToBlob(dataUrl),
-        style,
-        aspect,
-        seconds,
-      });
+      if (user) {
+        await saveCloudClip(user.id, {
+          idea: title,
+          prompt: usedPrompt,
+          style,
+          aspect,
+          seconds,
+          blob,
+        });
+      } else {
+        await saveClip({
+          id: crypto.randomUUID(),
+          idea: title,
+          prompt: usedPrompt,
+          createdAt: Date.now(),
+          blob,
+          style,
+          aspect,
+          seconds,
+        });
+      }
       setSaved(true);
     } catch {
       /* vault is a convenience; playback still works */
     }
   };
+
 
   const watchJob = (id: string, usedPrompt: string) => {
     const tick = async () => {
@@ -436,7 +455,9 @@ function Studio() {
                 <p className="inline-flex items-center gap-2 text-xs text-muted-foreground">
                   {saved ? (
                     <>
-                      <Check className="size-4 text-primary" /> Saved to your vault
+                      <Check className="size-4 text-primary" />{" "}
+                      {user ? "Saved to your account" : "Saved to this browser"}
+
                     </>
                   ) : (
                     "Clip ready"
