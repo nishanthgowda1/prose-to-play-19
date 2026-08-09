@@ -101,12 +101,21 @@ export function SiteFooter() {
           Text becomes motion. Clips are generated on demand and kept only in your own browser —
           no account, nothing uploaded anywhere.
         </p>
-        <div className="flex gap-6 text-xs tracking-[0.22em] text-muted-foreground uppercase">
+        <div className="flex flex-wrap gap-6 text-xs tracking-[0.22em] text-muted-foreground uppercase">
           <Link to="/studio" className="hover:text-foreground">
             Studio
           </Link>
+          <Link to="/features" className="hover:text-foreground">
+            Features
+          </Link>
+          <Link to="/how-it-works" className="hover:text-foreground">
+            Process
+          </Link>
           <Link to="/gallery" className="hover:text-foreground">
             Vault
+          </Link>
+          <Link to="/faq" className="hover:text-foreground">
+            FAQ
           </Link>
           <Link to="/manifesto" className="hover:text-foreground">
             Manifesto
@@ -116,3 +125,4 @@ export function SiteFooter() {
     </footer>
   );
 }
+
