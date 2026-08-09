@@ -20,6 +20,18 @@ const LINKS = [
 export function SiteNav() {
   const [open, setOpen] = useState(false);
   const [solid, setSolid] = useState(false);
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+
+  const signOut = async () => {
+    await queryClient.cancelQueries();
+    queryClient.clear();
+    await supabase.auth.signOut();
+    setOpen(false);
+    void navigate({ to: "/auth", replace: true });
+  };
+
 
   useEffect(() => {
     const onScroll = () => setSolid(window.scrollY > 24);
