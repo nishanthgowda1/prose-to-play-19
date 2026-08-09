@@ -104,22 +104,36 @@ function Studio() {
   });
 
   const store = async (dataUrl: string, usedPrompt: string) => {
+    const title = idea.trim() || usedPrompt.slice(0, 80);
+    const blob = dataUrlToBlob(dataUrl);
     try {
-      await saveClip({
-        id: crypto.randomUUID(),
-        idea: idea.trim() || usedPrompt.slice(0, 80),
-        prompt: usedPrompt,
-        createdAt: Date.now(),
-        blob: dataUrlToBlob(dataUrl),
-        style,
-        aspect,
-        seconds,
-      });
+      if (user) {
+        await saveCloudClip(user.id, {
+          idea: title,
+          prompt: usedPrompt,
+          style,
+          aspect,
+          seconds,
+          blob,
+        });
+      } else {
+        await saveClip({
+          id: crypto.randomUUID(),
+          idea: title,
+          prompt: usedPrompt,
+          createdAt: Date.now(),
+          blob,
+          style,
+          aspect,
+          seconds,
+        });
+      }
       setSaved(true);
     } catch {
       /* vault is a convenience; playback still works */
     }
   };
+
 
   const watchJob = (id: string, usedPrompt: string) => {
     const tick = async () => {
