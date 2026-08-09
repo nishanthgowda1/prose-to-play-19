@@ -32,13 +32,14 @@ type Row = {
 export type NewCloudClip = {
   idea: string;
   prompt: string;
-  style?: string;
-  aspect?: string;
-  seconds?: string;
-  favorite?: boolean;
+  style?: string | undefined;
+  aspect?: string | undefined;
+  seconds?: string | undefined;
+  favorite?: boolean | undefined;
   blob: Blob;
-  createdAt?: number;
+  createdAt?: number | undefined;
 };
+
 
 async function withUrls(rows: Row[]): Promise<CloudClip[]> {
   const paths = rows.map((r) => r.storage_path);
