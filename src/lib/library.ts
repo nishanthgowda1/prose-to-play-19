@@ -71,7 +71,7 @@ export async function deleteClip(id: string): Promise<void> {
 /** Toggle the favourite flag on a stored clip. */
 export async function toggleFavorite(id: string): Promise<void> {
   if (!isBrowser()) return;
-  const clip = await tx<Clip | undefined>("readonly", (s) => s.get(id) as IDBRequest<Clip>);
+  const clip = await tx<Clip | undefined>("readonly", (s) => s.get(id) as IDBRequest<Clip | undefined>);
   if (!clip) return;
   await tx("readwrite", (s) => s.put({ ...clip, favorite: !clip.favorite }));
 }
@@ -79,7 +79,7 @@ export async function toggleFavorite(id: string): Promise<void> {
 /** Rename a stored clip's title. */
 export async function renameClip(id: string, idea: string): Promise<void> {
   if (!isBrowser()) return;
-  const clip = await tx<Clip | undefined>("readonly", (s) => s.get(id) as IDBRequest<Clip>);
+  const clip = await tx<Clip | undefined>("readonly", (s) => s.get(id) as IDBRequest<Clip | undefined>);
   if (!clip) return;
   await tx("readwrite", (s) => s.put({ ...clip, idea }));
 }
