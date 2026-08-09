@@ -6,6 +6,9 @@ import { ArrowRight, Check, Download, Loader2, Sparkles, Wand2 } from "lucide-re
 import { SiteFooter, SiteNav } from "@/components/SiteChrome";
 import { expandPrompt, pollVideo, startVideo } from "@/lib/video.functions";
 import { dataUrlToBlob, saveClip } from "@/lib/library";
+import { saveCloudClip } from "@/lib/cloud-clips";
+import { useAuth } from "@/lib/auth";
+
 import {
   ASPECTS,
   CAMERA_MOVES,
