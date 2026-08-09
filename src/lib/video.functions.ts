@@ -30,22 +30,49 @@ async function gatewayError(res: Response) {
 
 /** Turn a short idea into a rich, cinematic video prompt. */
 export const expandPrompt = createServerFn({ method: "POST" })
-  .inputValidator((input: { idea: string }) => {
-    const idea = input?.idea?.trim();
-    if (!idea) throw new Error("Please describe a scene first.");
-    return { idea: idea.slice(0, 500) };
-  })
+  .inputValidator(
+    (input: {
+      idea: string;
+      style?: string;
+      camera?: string;
+      effect?: string;
+      mood?: string;
+      aspect?: string;
+    }) => {
+      const idea = input?.idea?.trim();
+      if (!idea) throw new Error("Please describe a scene first.");
+      return {
+        idea: idea.slice(0, 500),
+        style: (input.style ?? "").slice(0, 40),
+        camera: (input.camera ?? "").slice(0, 60),
+        effect: (input.effect ?? "").slice(0, 40),
+        mood: (input.mood ?? "").slice(0, 40),
+        aspect: (input.aspect ?? "16:9").slice(0, 10),
+      };
+    },
+  )
   .handler(async ({ data }) => {
     const key = requireKey();
     const { createLovableAiGatewayProvider } = await import("./ai-gateway.server");
     const { streamText } = await import("ai");
+    const { styleLook } = await import("./studio-constants");
+
+    const direction = [
+      `Art direction: ${styleLook(data.style || "anime")}.`,
+      data.camera ? `Camera: ${data.camera}.` : "",
+      data.effect && data.effect !== "none" ? `Atmosphere: ${data.effect}.` : "",
+      data.mood && data.mood !== "none" ? `Mood: ${data.mood}.` : "",
+      `Framing: ${data.aspect}.`,
+    ]
+      .filter(Boolean)
+      .join(" ");
 
     const gateway = createLovableAiGatewayProvider(key);
     const result = streamText({
       model: gateway("google/gemini-3.6-flash"),
       system:
-        "You write prompts for an AI video model. Turn the user's idea into ONE vivid English paragraph (max 90 words) describing: the scene and subjects, the visual/animation style, camera movement, action beats, lighting and mood. Be concrete and cinematic. Output only the prompt text, no preamble, no quotes, no lists.",
-      prompt: data.idea,
+        "You write prompts for an AI video model. Turn the user's idea into ONE vivid English paragraph (max 90 words) describing: the scene and subjects, the visual/animation style, camera movement, action beats, lighting and mood. Honour the supplied art direction exactly. Be concrete and cinematic. Output only the prompt text, no preamble, no quotes, no lists.",
+      prompt: `${data.idea}\n\n${direction}`,
     });
 
     const text = await result.text;
@@ -54,10 +81,12 @@ export const expandPrompt = createServerFn({ method: "POST" })
 
 /** Start a short, cheap video generation job. */
 export const startVideo = createServerFn({ method: "POST" })
-  .inputValidator((input: { prompt: string }) => {
+  .inputValidator((input: { prompt: string; seconds?: string; size?: string }) => {
     const prompt = input?.prompt?.trim();
     if (!prompt) throw new Error("Prompt is empty.");
-    return { prompt: prompt.slice(0, 2000) };
+    const seconds = ["4", "6", "8"].includes(input.seconds ?? "") ? input.seconds! : "4";
+    const size = ["1280x720", "720x1280"].includes(input.size ?? "") ? input.size! : "1280x720";
+    return { prompt: prompt.slice(0, 2000), seconds, size };
   })
   .handler(async ({ data }) => {
     const key = requireKey();
@@ -67,14 +96,15 @@ export const startVideo = createServerFn({ method: "POST" })
       body: JSON.stringify({
         model: "google/veo-3.1-lite",
         prompt: data.prompt,
-        seconds: "4",
-        size: "1280x720",
+        seconds: data.seconds,
+        size: data.size,
       }),
     });
     if (!res.ok) throw await gatewayError(res);
     const job = (await res.json()) as { id: string; status: string };
     return { id: job.id, status: job.status };
   });
+
 
 export type VideoPoll =
   | { status: "in_progress"; progress: number }
