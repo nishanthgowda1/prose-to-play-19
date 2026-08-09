@@ -120,10 +120,10 @@ function Rig({ interactive }: { interactive: boolean }) {
   useFrame((state, delta) => {
     const t = state.clock.elapsedTime;
     const orbitX = Math.sin(t * 0.12) * 1.6;
-    const orbitZ = 6.4 + Math.cos(t * 0.12) * 0.8;
+    const orbitZ = 9.5 + Math.cos(t * 0.12) * 1.1;
     const px = interactive ? pointer.x * 1.1 : 0;
     const py = interactive ? pointer.y * 0.7 : 0;
-    target.set(orbitX + px, 0.4 + py, orbitZ);
+    target.set(orbitX + px, 0.6 + py, orbitZ);
     camera.position.lerp(target, Math.min(1, delta * 1.4));
     camera.lookAt(0, 0, 0);
   });
@@ -135,7 +135,7 @@ export default function VoidScene({ compact = false }: { compact?: boolean }) {
   return (
     <Canvas
       dpr={[1, coarse ? 1.4 : 1.9]}
-      camera={{ position: [0, 0.4, 6.4], fov: 42 }}
+      camera={{ position: [0, 0.4, 9.5], fov: 42 }}
       gl={{ antialias: !coarse, powerPreference: "high-performance" }}
       style={{ touchAction: "pan-y" }}
     >
