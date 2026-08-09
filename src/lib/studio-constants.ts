@@ -122,13 +122,13 @@ export const PIPELINE = [
 ] as const;
 
 export function styleLook(id: string): string {
-  return (STYLES.find((s) => s.id === id) ?? STYLES[0]).look;
+  return (STYLES.find((s) => s.id === id) ?? STYLES[0]!).look;
 }
 
 export function styleLabel(id: string): string {
-  return (STYLES.find((s) => s.id === id) ?? STYLES[0]).label;
+  return (STYLES.find((s) => s.id === id) ?? STYLES[0]!).label;
 }
 
 export function aspectSize(id: string): string {
-  return (ASPECTS.find((a) => a.id === id) ?? ASPECTS[0]).size;
+  return (ASPECTS.find((a) => a.id === id) ?? ASPECTS[0]!).size;
 }
