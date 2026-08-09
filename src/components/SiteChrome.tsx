@@ -73,7 +73,27 @@ export function SiteNav() {
               Generate
             </Link>
           </li>
+          <li>
+            {user ? (
+              <button
+                type="button"
+                onClick={signOut}
+                title={user.email ?? undefined}
+                className="text-xs tracking-[0.22em] text-muted-foreground uppercase transition-colors hover:text-foreground"
+              >
+                Sign out
+              </button>
+            ) : (
+              <Link
+                to="/auth"
+                className="text-xs tracking-[0.22em] text-muted-foreground uppercase transition-colors hover:text-foreground"
+              >
+                Sign in
+              </Link>
+            )}
+          </li>
         </ul>
+
 
         <button
           type="button"
