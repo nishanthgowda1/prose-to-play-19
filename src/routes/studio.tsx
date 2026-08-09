@@ -6,6 +6,19 @@ import { ArrowRight, Check, Download, Loader2, Sparkles, Wand2 } from "lucide-re
 import { SiteFooter, SiteNav } from "@/components/SiteChrome";
 import { expandPrompt, pollVideo, startVideo } from "@/lib/video.functions";
 import { dataUrlToBlob, saveClip } from "@/lib/library";
+import {
+  ASPECTS,
+  CAMERA_MOVES,
+  DURATIONS,
+  EFFECTS,
+  MOODS,
+  PROMPT_IDEAS,
+  STYLES,
+  aspectSize,
+  type Aspect,
+  type Duration,
+  type StyleId,
+} from "@/lib/studio-constants";
 
 export const Route = createFileRoute("/studio")({
   head: () => ({
@@ -14,7 +27,7 @@ export const Route = createFileRoute("/studio")({
       {
         name: "description",
         content:
-          "Write a scene, expand it into a cinematic prompt, and render a 4-second animated clip. Runs on phone, tablet and desktop.",
+          "Write a scene, choose an art direction, camera move and framing, then render a cinematic clip. Runs on phone, tablet and desktop.",
       },
       { property: "og:title", content: "Studio — Render a clip from a sentence" },
       {
@@ -28,15 +41,14 @@ export const Route = createFileRoute("/studio")({
   component: Studio,
 });
 
-const EXAMPLES = [
-  "Two warriors sparring in a misty bamboo forest at dawn",
-  "A paper boat racing down a rain-flooded street",
-  "A neon street food stall in Tokyo during heavy rain",
-  "A lion made of sand walking across a desert dune",
-  "A cathedral of ice collapsing in slow motion",
-];
-
 type Phase = "idle" | "prompting" | "rendering" | "done";
+
+const chip = (active: boolean) =>
+  `border px-3 py-1.5 text-[11px] tracking-[0.14em] uppercase transition-colors disabled:opacity-40 ${
+    active
+      ? "border-primary bg-primary text-primary-foreground"
+      : "border-border text-muted-foreground hover:border-foreground hover:text-foreground"
+  }`;
 
 function Studio() {
   const expand = useServerFn(expandPrompt);
@@ -45,6 +57,13 @@ function Studio() {
 
   const [idea, setIdea] = useState("");
   const [prompt, setPrompt] = useState("");
+  const [style, setStyle] = useState<StyleId>("anime");
+  const [camera, setCamera] = useState<string>(CAMERA_MOVES[1]);
+  const [effect, setEffect] = useState<string>("none");
+  const [mood, setMood] = useState<string>("none");
+  const [aspect, setAspect] = useState<Aspect>("16:9");
+  const [seconds, setSeconds] = useState<Duration>("4");
+
   const [phase, setPhase] = useState<Phase>("idle");
   const [progress, setProgress] = useState(0);
   const [elapsed, setElapsed] = useState(0);
@@ -68,7 +87,8 @@ function Studio() {
   }, [phase]);
 
   const promptMutation = useMutation({
-    mutationFn: (value: string) => expand({ data: { idea: value } }),
+    mutationFn: (value: string) =>
+      expand({ data: { idea: value, style, camera, effect, mood, aspect } }),
     onMutate: () => {
       setError(null);
       setPhase("prompting");
@@ -91,6 +111,9 @@ function Studio() {
         prompt: usedPrompt,
         createdAt: Date.now(),
         blob: dataUrlToBlob(dataUrl),
+        style,
+        aspect,
+        seconds,
       });
       setSaved(true);
     } catch {
@@ -124,8 +147,8 @@ function Studio() {
   };
 
   const generate = async () => {
-    const finalPrompt = prompt.trim() || idea.trim();
-    if (!finalPrompt) {
+    const base = prompt.trim() || idea.trim();
+    if (!base) {
       setError("Describe a scene first.");
       return;
     }
@@ -135,8 +158,10 @@ function Studio() {
     setProgress(0);
     setPhase("rendering");
     try {
-      const job = await start({ data: { prompt: finalPrompt } });
-      watchJob(job.id, finalPrompt);
+      const job = await start({
+        data: { prompt: base, seconds, size: aspectSize(aspect) },
+      });
+      watchJob(job.id, base);
     } catch (e) {
       setError((e as Error).message);
       setPhase("idle");
@@ -177,7 +202,7 @@ function Studio() {
             />
 
             <div className="mt-4 flex flex-wrap gap-2">
-              {EXAMPLES.map((ex) => (
+              {PROMPT_IDEAS.map((ex) => (
                 <button
                   key={ex}
                   type="button"
@@ -190,7 +215,131 @@ function Studio() {
               ))}
             </div>
 
-            <div className="mt-8 flex flex-wrap gap-3">
+            {/* Art direction */}
+            <p className="mt-10 text-[11px] tracking-[0.3em] text-muted-foreground uppercase">
+              02 — Art direction
+            </p>
+            <div className="mt-3 grid grid-cols-2 gap-px bg-border sm:grid-cols-4">
+              {STYLES.map((s) => {
+                const active = style === s.id;
+                return (
+                  <button
+                    key={s.id}
+                    type="button"
+                    disabled={busy}
+                    onClick={() => setStyle(s.id)}
+                    className={`p-3 text-left transition-colors disabled:opacity-40 ${
+                      active ? "bg-primary text-primary-foreground" : "bg-void hover:bg-background"
+                    }`}
+                  >
+                    <span className="block text-[11px] font-bold tracking-[0.14em] uppercase">
+                      {s.label}
+                    </span>
+                    <span
+                      className={`mt-1 block text-[10px] leading-snug ${active ? "opacity-80" : "text-muted-foreground"}`}
+                    >
+                      {s.blurb}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="mt-8 grid grid-cols-1 gap-8 sm:grid-cols-2">
+              <div>
+                <p className="text-[11px] tracking-[0.3em] text-muted-foreground uppercase">
+                  Camera
+                </p>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {CAMERA_MOVES.map((m) => (
+                    <button
+                      key={m}
+                      type="button"
+                      disabled={busy}
+                      onClick={() => setCamera(m)}
+                      className={chip(camera === m)}
+                    >
+                      {m}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div>
+                <p className="text-[11px] tracking-[0.3em] text-muted-foreground uppercase">
+                  Atmosphere
+                </p>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {EFFECTS.map((e) => (
+                    <button
+                      key={e}
+                      type="button"
+                      disabled={busy}
+                      onClick={() => setEffect(e)}
+                      className={chip(effect === e)}
+                    >
+                      {e}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            <div className="mt-8 grid grid-cols-1 gap-8 sm:grid-cols-3">
+              <div>
+                <p className="text-[11px] tracking-[0.3em] text-muted-foreground uppercase">Mood</p>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {MOODS.map((m) => (
+                    <button
+                      key={m}
+                      type="button"
+                      disabled={busy}
+                      onClick={() => setMood(m)}
+                      className={chip(mood === m)}
+                    >
+                      {m}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div>
+                <p className="text-[11px] tracking-[0.3em] text-muted-foreground uppercase">
+                  Framing
+                </p>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {ASPECTS.map((a) => (
+                    <button
+                      key={a.id}
+                      type="button"
+                      disabled={busy}
+                      onClick={() => setAspect(a.id)}
+                      className={chip(aspect === a.id)}
+                    >
+                      {a.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div>
+                <p className="text-[11px] tracking-[0.3em] text-muted-foreground uppercase">
+                  Length
+                </p>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {DURATIONS.map((d) => (
+                    <button
+                      key={d}
+                      type="button"
+                      disabled={busy}
+                      onClick={() => setSeconds(d)}
+                      className={chip(seconds === d)}
+                    >
+                      {d}s
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            <div className="mt-10 flex flex-wrap gap-3">
               <button
                 type="button"
                 onClick={() => promptMutation.mutate(idea)}
@@ -225,7 +374,7 @@ function Studio() {
                   htmlFor="prompt"
                   className="text-[11px] tracking-[0.3em] text-muted-foreground uppercase"
                 >
-                  02 — Prompt sent to the model (editable)
+                  03 — Prompt sent to the model (editable)
                 </label>
                 <textarea
                   id="prompt"
@@ -248,19 +397,12 @@ function Studio() {
           {/* Output */}
           <section className="flex flex-col bg-void p-6 md:p-10">
             <p className="text-[11px] tracking-[0.3em] text-muted-foreground uppercase">
-              03 — Output
+              04 — Output
             </p>
 
             <div className="mt-3 flex flex-1 items-center justify-center border border-border bg-background">
               {videoUrl ? (
-                <video
-                  src={videoUrl}
-                  controls
-                  autoPlay
-                  loop
-                  playsInline
-                  className="w-full"
-                />
+                <video src={videoUrl} controls autoPlay loop playsInline className="w-full" />
               ) : phase === "rendering" ? (
                 <div className="w-full px-8 py-16 text-center">
                   <Loader2 className="mx-auto size-8 animate-spin text-primary" />
@@ -283,6 +425,11 @@ function Studio() {
                 </p>
               )}
             </div>
+
+            <p className="mt-4 text-[11px] tracking-[0.2em] text-muted-foreground uppercase">
+              {STYLES.find((s) => s.id === style)?.label} · {camera} · {aspect} · {seconds}s
+              {effect !== "none" ? ` · ${effect}` : ""}
+            </p>
 
             {videoUrl && (
               <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
