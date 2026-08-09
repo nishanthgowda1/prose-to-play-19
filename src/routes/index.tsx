@@ -72,7 +72,7 @@ export default function Landing() {
       <section className="relative min-h-[100svh] overflow-hidden">
         <Scene3D />
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-void/80 via-void/10 to-void" />
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[62%] bg-gradient-to-t from-void via-void/85 to-transparent" />
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[70%] bg-gradient-to-t from-void via-void/92 to-transparent" />
 
         <div className="relative mx-auto flex min-h-[100svh] max-w-[1400px] flex-col justify-end px-5 pt-32 pb-16 md:px-10 md:pb-24">
           <p className="animate-rise mb-6 flex items-center gap-3 text-[11px] tracking-[0.4em] text-muted-foreground uppercase">

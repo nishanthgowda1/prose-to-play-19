@@ -45,7 +45,7 @@ function Knot() {
   });
   return (
     <Float speed={1.1} rotationIntensity={0.25} floatIntensity={0.6}>
-      <mesh ref={ref} castShadow>
+      <mesh ref={ref} castShadow position={[0, 0.9, 0]} scale={0.82}>
         <torusKnotGeometry args={[1.05, 0.3, 180, 24]} />
         <meshStandardMaterial color="#f5f5f4" roughness={0.35} metalness={0.15} />
       </mesh>
