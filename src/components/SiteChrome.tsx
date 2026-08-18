@@ -116,6 +116,7 @@ export function SiteNav() {
               <li>
                 <Link
                   to="/login"
+                  search={{ next: undefined }}
                   className="text-xs tracking-[0.22em] text-muted-foreground uppercase transition-colors hover:text-foreground"
                 >
                   Login
@@ -187,6 +188,7 @@ export function SiteNav() {
             <>
               <Link
                 to="/login"
+                search={{ next: undefined }}
                 onClick={() => setOpen(false)}
                 className="border border-border px-6 py-4 text-center text-xs font-bold tracking-[0.22em] uppercase"
               >

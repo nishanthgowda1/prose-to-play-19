@@ -4,7 +4,6 @@ import { useState } from "react";
 import { Loader2 } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { listCloudClips, clearCloudClips } from "@/lib/cloud-clips";
-import { supabase } from "@/integrations/supabase/client";
 import { PageShell } from "@/components/PageShell";
 import { RequireAuth } from "@/components/RequireAuth";
 import { signOutEverywhere } from "@/components/SiteChrome";
@@ -263,5 +262,3 @@ function SettingsPage() {
     </PageShell>
   );
 }
-
-export { supabase };
