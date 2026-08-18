@@ -84,8 +84,14 @@ export const startVideo = createServerFn({ method: "POST" })
   .inputValidator((input: { prompt: string; seconds?: string; size?: string }) => {
     const prompt = input?.prompt?.trim();
     if (!prompt) throw new Error("Prompt is empty.");
-    const seconds = ["4", "6", "8"].includes(input.seconds ?? "") ? input.seconds! : "4";
-    const size = ["1280x720", "720x1280"].includes(input.size ?? "") ? input.size! : "1280x720";
+    const sizes = ["1280x720", "720x1280", "1920x1080", "1080x1920"];
+    const size = sizes.includes(input.size ?? "") ? input.size! : "1280x720";
+    const hd = size === "1920x1080" || size === "1080x1920";
+    const seconds = hd
+      ? "8"
+      : ["4", "6", "8"].includes(input.seconds ?? "")
+        ? input.seconds!
+        : "4";
     return { prompt: prompt.slice(0, 2000), seconds, size };
   })
   .handler(async ({ data }) => {
