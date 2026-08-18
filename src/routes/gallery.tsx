@@ -335,7 +335,18 @@ function Gallery() {
                     {new Date(row.createdAt).toLocaleDateString()}
                   </span>
                   <div className="flex gap-2">
+                    {row.cloudPath && (
+                      <Link
+                        to="/project/$id"
+                        params={{ id: row.id }}
+                        className="border border-border p-2.5 transition-colors hover:border-foreground"
+                        aria-label="Open project"
+                      >
+                        <Maximize2 className="size-4" />
+                      </Link>
+                    )}
                     <button
+
                       type="button"
                       onClick={() => rename(row)}
                       className="border border-border p-2.5 transition-colors hover:border-foreground"
