@@ -1,13 +1,14 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useSearch } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { ArrowRight, Check, Download, Loader2, Sparkles, Wand2 } from "lucide-react";
 import { SiteFooter, SiteNav } from "@/components/SiteChrome";
 import { expandPrompt, pollVideo, startVideo } from "@/lib/video.functions";
 import { dataUrlToBlob, saveClip } from "@/lib/library";
-import { saveCloudClip } from "@/lib/cloud-clips";
+import { getCloudClip, saveCloudClip } from "@/lib/cloud-clips";
 import { useAuth } from "@/lib/auth";
+import { consumeCredits, creditCost, useInvalidateProfile, useProfile } from "@/lib/profile";
 
 import {
   ASPECTS,
@@ -15,15 +16,23 @@ import {
   DURATIONS,
   EFFECTS,
   MOODS,
+  MOTION_LEVELS,
   PROMPT_IDEAS,
+  RESOLUTIONS,
+  RESOLUTION_1080_SECONDS,
   STYLES,
-  aspectSize,
+  motionHint,
+  renderSize,
   type Aspect,
   type Duration,
+  type MotionLevel,
+  type Resolution,
   type StyleId,
 } from "@/lib/studio-constants";
 
 export const Route = createFileRoute("/studio")({
+  validateSearch: (search: Record<string, unknown>): { from?: string } =>
+    typeof search["from"] === "string" ? { from: search["from"] as string } : {},
   head: () => ({
     meta: [
       { title: "Studio — Render a clip from a sentence | Monolith" },
@@ -44,6 +53,16 @@ export const Route = createFileRoute("/studio")({
   component: Studio,
 });
 
+const STAGES = [
+  "01 Analysing story",
+  "02 Building scene",
+  "03 Generating visuals",
+  "04 Applying motion",
+  "05 Rendering",
+  "06 Finalising",
+] as const;
+
+
 type Phase = "idle" | "prompting" | "rendering" | "done";
 
 const chip = (active: boolean) =>
@@ -58,7 +77,9 @@ function Studio() {
   const start = useServerFn(startVideo);
   const poll = useServerFn(pollVideo);
   const { user } = useAuth();
-
+  const { from } = useSearch({ from: "/studio" });
+  const { data: profile } = useProfile(user?.id);
+  const invalidateProfile = useInvalidateProfile();
 
   const [idea, setIdea] = useState("");
   const [prompt, setPrompt] = useState("");
@@ -66,16 +87,52 @@ function Studio() {
   const [camera, setCamera] = useState<string>(CAMERA_MOVES[1]);
   const [effect, setEffect] = useState<string>("none");
   const [mood, setMood] = useState<string>("none");
+  const [motion, setMotion] = useState<MotionLevel>("medium");
   const [aspect, setAspect] = useState<Aspect>("16:9");
   const [seconds, setSeconds] = useState<Duration>("4");
+  const [resolution, setResolution] = useState<Resolution>("720p");
 
   const [phase, setPhase] = useState<Phase>("idle");
   const [progress, setProgress] = useState(0);
   const [elapsed, setElapsed] = useState(0);
   const [videoUrl, setVideoUrl] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
+  const [savedId, setSavedId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const cost = creditCost(seconds, resolution);
+  const credits = profile?.credits ?? null;
+  const shortOnCredits = Boolean(user && credits !== null && credits < cost);
+
+  // Re-open an existing render for editing / regeneration.
+  const source = useQuery({
+    queryKey: ["cloud-clip", from],
+    enabled: Boolean(from && user),
+    queryFn: () => getCloudClip(from!),
+  });
+
+  useEffect(() => {
+    const clip = source.data;
+    if (!clip) return;
+    setIdea(clip.idea);
+    setPrompt(clip.prompt);
+    if (clip.style) setStyle(clip.style as StyleId);
+    if (clip.camera) setCamera(clip.camera);
+    if (clip.effect) setEffect(clip.effect);
+    if (clip.mood) setMood(clip.mood);
+    if (clip.motion) setMotion(clip.motion as MotionLevel);
+    if (clip.aspect) setAspect(clip.aspect as Aspect);
+    if (clip.seconds) setSeconds(clip.seconds as Duration);
+    if (clip.resolution) setResolution(clip.resolution as Resolution);
+  }, [source.data]);
+
+  // Veo only renders 1080p at 8 seconds.
+  useEffect(() => {
+    if (resolution === "1080p" && seconds !== RESOLUTION_1080_SECONDS) {
+      setSeconds(RESOLUTION_1080_SECONDS as Duration);
+    }
+  }, [resolution, seconds]);
 
   useEffect(
     () => () => {
@@ -93,7 +150,16 @@ function Studio() {
 
   const promptMutation = useMutation({
     mutationFn: (value: string) =>
-      expand({ data: { idea: value, style, camera, effect, mood, aspect } }),
+      expand({
+        data: {
+          idea: value,
+          style,
+          camera: `${camera}, ${motionHint(motion)}`,
+          effect,
+          mood,
+          aspect,
+        },
+      }),
     onMutate: () => {
       setError(null);
       setPhase("prompting");
@@ -113,14 +179,20 @@ function Studio() {
     const blob = dataUrlToBlob(dataUrl);
     try {
       if (user) {
-        await saveCloudClip(user.id, {
+        const id = await saveCloudClip(user.id, {
           idea: title,
           prompt: usedPrompt,
           style,
           aspect,
           seconds,
+          camera,
+          effect,
+          mood,
+          motion,
+          resolution,
           blob,
         });
+        setSavedId(id);
       } else {
         await saveClip({
           id: crypto.randomUUID(),
@@ -138,7 +210,6 @@ function Studio() {
       /* vault is a convenience; playback still works */
     }
   };
-
 
   const watchJob = (id: string, usedPrompt: string) => {
     const tick = async () => {
@@ -174,20 +245,38 @@ function Studio() {
     setError(null);
     setVideoUrl(null);
     setSaved(false);
+    setSavedId(null);
     setProgress(0);
+
+    try {
+      if (user) {
+        await consumeCredits(cost);
+        await invalidateProfile(user.id);
+      }
+    } catch (e) {
+      setError((e as Error).message);
+      return;
+    }
+
     setPhase("rendering");
     try {
       const job = await start({
-        data: { prompt: base, seconds, size: aspectSize(aspect) },
+        data: { prompt: base, seconds, size: renderSize(aspect, resolution) },
       });
       watchJob(job.id, base);
     } catch (e) {
-      setError((e as Error).message);
+      setError(
+        (e as Error).message ||
+          "Monolith engine is currently unavailable. Please try again.",
+      );
       setPhase("idle");
     }
   };
 
   const busy = phase === "prompting" || phase === "rendering";
+  const stage = STAGES[Math.min(STAGES.length - 1, Math.floor(progress / 20))]!;
+
+
 
   return (
     <div className="min-h-screen bg-void text-foreground">
@@ -358,7 +447,51 @@ function Studio() {
               </div>
             </div>
 
-            <div className="mt-10 flex flex-wrap gap-3">
+            <div className="mt-8 grid grid-cols-1 gap-8 sm:grid-cols-2">
+              <div>
+                <p className="text-[11px] tracking-[0.3em] text-muted-foreground uppercase">
+                  Motion intensity
+                </p>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {MOTION_LEVELS.map((m) => (
+                    <button
+                      key={m.id}
+                      type="button"
+                      disabled={busy}
+                      onClick={() => setMotion(m.id)}
+                      className={chip(motion === m.id)}
+                    >
+                      {m.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div>
+                <p className="text-[11px] tracking-[0.3em] text-muted-foreground uppercase">
+                  Resolution
+                </p>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {RESOLUTIONS.map((r) => (
+                    <button
+                      key={r.id}
+                      type="button"
+                      disabled={busy}
+                      onClick={() => setResolution(r.id)}
+                      className={chip(resolution === r.id)}
+                    >
+                      {r.label}
+                    </button>
+                  ))}
+                </div>
+                {resolution === "1080p" && (
+                  <p className="mt-2 text-[11px] text-muted-foreground">
+                    1080p renders are fixed at 8 seconds.
+                  </p>
+                )}
+              </div>
+            </div>
+
+            <div className="mt-10 flex flex-wrap items-center gap-3">
               <button
                 type="button"
                 onClick={() => promptMutation.mutate(idea)}
@@ -375,7 +508,7 @@ function Studio() {
               <button
                 type="button"
                 onClick={generate}
-                disabled={busy || (!prompt.trim() && !idea.trim())}
+                disabled={busy || shortOnCredits || (!prompt.trim() && !idea.trim())}
                 className="inline-flex items-center gap-2 bg-primary px-6 py-3.5 text-xs font-bold tracking-[0.22em] text-primary-foreground uppercase transition-transform hover:-translate-y-0.5 disabled:translate-y-0 disabled:opacity-40"
               >
                 {phase === "rendering" ? (
@@ -383,9 +516,32 @@ function Studio() {
                 ) : (
                   <Sparkles className="size-4" />
                 )}
-                Render clip
+                Render scene →
               </button>
+              <span className="text-[11px] tracking-[0.2em] text-muted-foreground uppercase">
+                {cost} credits{credits !== null ? ` · ${credits} left` : ""}
+              </span>
             </div>
+
+            {shortOnCredits && (
+              <div className="mt-6 border-l-2 border-primary bg-background px-4 py-3 text-sm">
+                Not enough credits to render this animation.{" "}
+                <Link to="/subscription" className="underline">
+                  Get more credits →
+                </Link>
+              </div>
+            )}
+
+            {!user && (
+              <p className="mt-6 text-xs text-muted-foreground">
+                You are rendering anonymously — clips stay in this browser only.{" "}
+                <Link to="/register" className="text-foreground underline">
+                  Create an account
+                </Link>{" "}
+                to keep them on every device.
+              </p>
+            )}
+
 
             {prompt && (
               <div className="mt-10">
@@ -425,7 +581,8 @@ function Studio() {
               ) : phase === "rendering" ? (
                 <div className="w-full px-8 py-16 text-center">
                   <Loader2 className="mx-auto size-8 animate-spin text-primary" />
-                  <p className="mt-6 text-xs tracking-[0.28em] uppercase">Synthesising frames</p>
+                  <p className="mt-6 text-xs tracking-[0.28em] uppercase">Monolith engine</p>
+                  <p className="mt-2 text-sm font-bold tracking-[0.16em] uppercase">{stage}…</p>
                   <p className="mt-2 text-sm text-muted-foreground">
                     {progress ? `${progress}% · ` : ""}
                     {Math.floor(elapsed / 60)}:{String(elapsed % 60).padStart(2, "0")} elapsed —
@@ -437,6 +594,16 @@ function Studio() {
                       style={{ width: `${Math.max(6, progress)}%` }}
                     />
                   </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (timer.current) clearTimeout(timer.current);
+                      setPhase("idle");
+                    }}
+                    className="mt-8 border border-border px-5 py-3 text-[11px] font-bold tracking-[0.22em] uppercase hover:border-foreground"
+                  >
+                    Stop watching
+                  </button>
                 </div>
               ) : (
                 <p className="px-8 py-20 text-center text-sm text-muted-foreground">
@@ -446,7 +613,8 @@ function Studio() {
             </div>
 
             <p className="mt-4 text-[11px] tracking-[0.2em] text-muted-foreground uppercase">
-              {STYLES.find((s) => s.id === style)?.label} · {camera} · {aspect} · {seconds}s
+              {STYLES.find((s) => s.id === style)?.label} · {camera} · {motion} motion · {aspect} ·{" "}
+              {seconds}s · {resolution}
               {effect !== "none" ? ` · ${effect}` : ""}
             </p>
 
@@ -456,14 +624,13 @@ function Studio() {
                   {saved ? (
                     <>
                       <Check className="size-4 text-primary" />{" "}
-                      {user ? "Saved to your account" : "Saved to this browser"}
-
+                      {user ? "Saved to your vault" : "Saved to this browser"}
                     </>
                   ) : (
                     "Clip ready"
                   )}
                 </p>
-                <div className="flex gap-3">
+                <div className="flex flex-wrap gap-3">
                   <a
                     href={videoUrl}
                     download="monolith-clip.mp4"
@@ -471,6 +638,15 @@ function Studio() {
                   >
                     <Download className="size-4" /> MP4
                   </a>
+                  {savedId ? (
+                    <Link
+                      to="/project/$id"
+                      params={{ id: savedId }}
+                      className="inline-flex items-center gap-2 border border-border px-5 py-3 text-xs font-bold tracking-[0.22em] uppercase transition-colors hover:border-foreground"
+                    >
+                      Open project <ArrowRight className="size-4" />
+                    </Link>
+                  ) : null}
                   <Link
                     to="/gallery"
                     className="inline-flex items-center gap-2 border border-border px-5 py-3 text-xs font-bold tracking-[0.22em] uppercase transition-colors hover:border-foreground"
@@ -480,6 +656,7 @@ function Studio() {
                 </div>
               </div>
             )}
+
           </section>
         </div>
       </main>

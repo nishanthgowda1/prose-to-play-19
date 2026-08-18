@@ -132,3 +132,30 @@ export function styleLabel(id: string): string {
 export function aspectSize(id: string): string {
   return (ASPECTS.find((a) => a.id === id) ?? ASPECTS[0]!).size;
 }
+
+export const MOTION_LEVELS = [
+  { id: "low", label: "Low", hint: "subtle, restrained movement" },
+  { id: "medium", label: "Medium", hint: "natural, steady movement" },
+  { id: "high", label: "High", hint: "fast, kinetic, high-energy movement" },
+] as const;
+
+export type MotionLevel = (typeof MOTION_LEVELS)[number]["id"];
+
+export const RESOLUTIONS = [
+  { id: "720p", label: "720p", wide: "1280x720", tall: "720x1280" },
+  { id: "1080p", label: "1080p", wide: "1920x1080", tall: "1080x1920" },
+] as const;
+
+export type Resolution = (typeof RESOLUTIONS)[number]["id"];
+
+/** Veo only renders 1080p at 8 seconds. */
+export const RESOLUTION_1080_SECONDS = "8";
+
+export function renderSize(aspect: string, resolution: string): string {
+  const res = RESOLUTIONS.find((r) => r.id === resolution) ?? RESOLUTIONS[0]!;
+  return aspect === "9:16" ? res.tall : res.wide;
+}
+
+export function motionHint(id: string): string {
+  return (MOTION_LEVELS.find((m) => m.id === id) ?? MOTION_LEVELS[1]!).hint;
+}

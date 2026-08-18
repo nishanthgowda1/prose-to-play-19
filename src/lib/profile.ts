@@ -1,0 +1,80 @@
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+
+export type Profile = {
+  id: string;
+  displayName: string | null;
+  credits: number;
+  createdAt: string;
+};
+
+/** Reads the signed-in user's profile, creating it with the free credit grant on first visit. */
+export async function ensureProfile(userId: string): Promise<Profile> {
+  const existing = await supabase
+    .from("profiles")
+    .select("id, display_name, credits, created_at")
+    .eq("id", userId)
+    .maybeSingle();
+  if (existing.error) throw existing.error;
+
+  let row = existing.data;
+  if (!row) {
+    const created = await supabase
+      .from("profiles")
+      .insert({ id: userId })
+      .select("id, display_name, credits, created_at")
+      .single();
+    if (created.error) throw created.error;
+    row = created.data;
+  }
+
+  return {
+    id: row.id,
+    displayName: row.display_name,
+    credits: row.credits,
+    createdAt: row.created_at,
+  };
+}
+
+export async function updateDisplayName(userId: string, displayName: string): Promise<void> {
+  const { error } = await supabase
+    .from("profiles")
+    .update({ display_name: displayName })
+    .eq("id", userId);
+  if (error) throw error;
+}
+
+/** Atomically spends credits server-side. Throws when the balance is too low. */
+export async function consumeCredits(amount: number): Promise<number> {
+  const { data, error } = await supabase.rpc("consume_credits", { _amount: amount });
+  if (error) {
+    if (error.message.includes("INSUFFICIENT_CREDITS")) {
+      throw new Error("Not enough credits to render this animation.");
+    }
+    throw new Error("Could not reserve credits. Please try again.");
+  }
+  return data as number;
+}
+
+export const FREE_CREDITS = 100;
+
+/** Credit price of a render: 10 per 4 seconds, doubled at 1080p. */
+export function creditCost(seconds: string, resolution: string): number {
+  const base = (Number(seconds) / 4) * 10;
+  return Math.round(base * (resolution === "1080p" ? 2 : 1));
+}
+
+export function useProfile(userId: string | undefined) {
+  return useQuery({
+    queryKey: ["profile", userId],
+    enabled: Boolean(userId),
+    queryFn: () => ensureProfile(userId!),
+    staleTime: 30_000,
+  });
+}
+
+export function useInvalidateProfile() {
+  const queryClient = useQueryClient();
+  return (userId: string | undefined) =>
+    queryClient.invalidateQueries({ queryKey: ["profile", userId] });
+}

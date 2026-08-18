@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { CloudUpload, Download, Film, Loader2, Pencil, Star, Trash2 } from "lucide-react";
+import { CloudUpload, Download, Film, Loader2, Maximize2, Pencil, Star, Trash2 } from "lucide-react";
 import { SiteFooter, SiteNav } from "@/components/SiteChrome";
 import {
   clearClips,
@@ -335,7 +335,18 @@ function Gallery() {
                     {new Date(row.createdAt).toLocaleDateString()}
                   </span>
                   <div className="flex gap-2">
+                    {row.cloudPath && (
+                      <Link
+                        to="/project/$id"
+                        params={{ id: row.id }}
+                        className="border border-border p-2.5 transition-colors hover:border-foreground"
+                        aria-label="Open project"
+                      >
+                        <Maximize2 className="size-4" />
+                      </Link>
+                    )}
                     <button
+
                       type="button"
                       onClick={() => rename(row)}
                       className="border border-border p-2.5 transition-colors hover:border-foreground"
