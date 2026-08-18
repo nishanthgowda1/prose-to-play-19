@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { CloudUpload, Download, Film, Loader2, Pencil, Star, Trash2 } from "lucide-react";
+import { CloudUpload, Download, Film, Loader2, Maximize2, Pencil, Star, Trash2 } from "lucide-react";
 import { SiteFooter, SiteNav } from "@/components/SiteChrome";
 import {
   clearClips,
