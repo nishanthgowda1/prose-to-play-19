@@ -1,13 +1,14 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useSearch } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { ArrowRight, Check, Download, Loader2, Sparkles, Wand2 } from "lucide-react";
 import { SiteFooter, SiteNav } from "@/components/SiteChrome";
 import { expandPrompt, pollVideo, startVideo } from "@/lib/video.functions";
 import { dataUrlToBlob, saveClip } from "@/lib/library";
-import { saveCloudClip } from "@/lib/cloud-clips";
+import { getCloudClip, saveCloudClip } from "@/lib/cloud-clips";
 import { useAuth } from "@/lib/auth";
+import { consumeCredits, creditCost, useInvalidateProfile, useProfile } from "@/lib/profile";
 
 import {
   ASPECTS,
@@ -15,15 +16,24 @@ import {
   DURATIONS,
   EFFECTS,
   MOODS,
+  MOTION_LEVELS,
   PROMPT_IDEAS,
+  RESOLUTIONS,
+  RESOLUTION_1080_SECONDS,
   STYLES,
-  aspectSize,
+  motionHint,
+  renderSize,
   type Aspect,
   type Duration,
+  type MotionLevel,
+  type Resolution,
   type StyleId,
 } from "@/lib/studio-constants";
 
 export const Route = createFileRoute("/studio")({
+  validateSearch: (search: Record<string, unknown>) => ({
+    from: typeof search["from"] === "string" ? (search["from"] as string) : undefined,
+  }),
   head: () => ({
     meta: [
       { title: "Studio — Render a clip from a sentence | Monolith" },
@@ -43,6 +53,16 @@ export const Route = createFileRoute("/studio")({
   }),
   component: Studio,
 });
+
+const STAGES = [
+  "01 Analysing story",
+  "02 Building scene",
+  "03 Generating visuals",
+  "04 Applying motion",
+  "05 Rendering",
+  "06 Finalising",
+] as const;
+
 
 type Phase = "idle" | "prompting" | "rendering" | "done";
 
