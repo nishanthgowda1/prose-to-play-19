@@ -447,7 +447,51 @@ function Studio() {
               </div>
             </div>
 
-            <div className="mt-10 flex flex-wrap gap-3">
+            <div className="mt-8 grid grid-cols-1 gap-8 sm:grid-cols-2">
+              <div>
+                <p className="text-[11px] tracking-[0.3em] text-muted-foreground uppercase">
+                  Motion intensity
+                </p>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {MOTION_LEVELS.map((m) => (
+                    <button
+                      key={m.id}
+                      type="button"
+                      disabled={busy}
+                      onClick={() => setMotion(m.id)}
+                      className={chip(motion === m.id)}
+                    >
+                      {m.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div>
+                <p className="text-[11px] tracking-[0.3em] text-muted-foreground uppercase">
+                  Resolution
+                </p>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {RESOLUTIONS.map((r) => (
+                    <button
+                      key={r.id}
+                      type="button"
+                      disabled={busy}
+                      onClick={() => setResolution(r.id)}
+                      className={chip(resolution === r.id)}
+                    >
+                      {r.label}
+                    </button>
+                  ))}
+                </div>
+                {resolution === "1080p" && (
+                  <p className="mt-2 text-[11px] text-muted-foreground">
+                    1080p renders are fixed at 8 seconds.
+                  </p>
+                )}
+              </div>
+            </div>
+
+            <div className="mt-10 flex flex-wrap items-center gap-3">
               <button
                 type="button"
                 onClick={() => promptMutation.mutate(idea)}
@@ -464,7 +508,7 @@ function Studio() {
               <button
                 type="button"
                 onClick={generate}
-                disabled={busy || (!prompt.trim() && !idea.trim())}
+                disabled={busy || shortOnCredits || (!prompt.trim() && !idea.trim())}
                 className="inline-flex items-center gap-2 bg-primary px-6 py-3.5 text-xs font-bold tracking-[0.22em] text-primary-foreground uppercase transition-transform hover:-translate-y-0.5 disabled:translate-y-0 disabled:opacity-40"
               >
                 {phase === "rendering" ? (
@@ -472,9 +516,32 @@ function Studio() {
                 ) : (
                   <Sparkles className="size-4" />
                 )}
-                Render clip
+                Render scene →
               </button>
+              <span className="text-[11px] tracking-[0.2em] text-muted-foreground uppercase">
+                {cost} credits{credits !== null ? ` · ${credits} left` : ""}
+              </span>
             </div>
+
+            {shortOnCredits && (
+              <div className="mt-6 border-l-2 border-primary bg-background px-4 py-3 text-sm">
+                Not enough credits to render this animation.{" "}
+                <Link to="/subscription" className="underline">
+                  Get more credits →
+                </Link>
+              </div>
+            )}
+
+            {!user && (
+              <p className="mt-6 text-xs text-muted-foreground">
+                You are rendering anonymously — clips stay in this browser only.{" "}
+                <Link to="/register" className="text-foreground underline">
+                  Create an account
+                </Link>{" "}
+                to keep them on every device.
+              </p>
+            )}
+
 
             {prompt && (
               <div className="mt-10">
