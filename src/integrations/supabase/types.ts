@@ -17,39 +17,81 @@ export type Database = {
       clips: {
         Row: {
           aspect: string | null
+          camera: string | null
           created_at: string
+          effect: string | null
           favorite: boolean
           id: string
           idea: string
+          mood: string | null
+          motion: string | null
           prompt: string
+          resolution: string | null
           seconds: string | null
+          status: string
           storage_path: string
           style: string | null
           user_id: string
         }
         Insert: {
           aspect?: string | null
+          camera?: string | null
           created_at?: string
+          effect?: string | null
           favorite?: boolean
           id?: string
           idea: string
+          mood?: string | null
+          motion?: string | null
           prompt: string
+          resolution?: string | null
           seconds?: string | null
+          status?: string
           storage_path: string
           style?: string | null
           user_id: string
         }
         Update: {
           aspect?: string | null
+          camera?: string | null
           created_at?: string
+          effect?: string | null
           favorite?: boolean
           id?: string
           idea?: string
+          mood?: string | null
+          motion?: string | null
           prompt?: string
+          resolution?: string | null
           seconds?: string | null
+          status?: string
           storage_path?: string
           style?: string | null
           user_id?: string
+        }
+        Relationships: []
+      }
+      profiles: {
+        Row: {
+          created_at: string
+          credits: number
+          display_name: string | null
+          id: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          credits?: number
+          display_name?: string | null
+          id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          credits?: number
+          display_name?: string | null
+          id?: string
+          updated_at?: string
         }
         Relationships: []
       }
@@ -58,7 +100,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      consume_credits: { Args: { _amount: number }; Returns: number }
     }
     Enums: {
       [_ in never]: never
