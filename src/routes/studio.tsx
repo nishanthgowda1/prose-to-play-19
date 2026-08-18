@@ -77,7 +77,9 @@ function Studio() {
   const start = useServerFn(startVideo);
   const poll = useServerFn(pollVideo);
   const { user } = useAuth();
-
+  const { from } = useSearch({ from: "/studio" });
+  const { data: profile } = useProfile(user?.id);
+  const invalidateProfile = useInvalidateProfile();
 
   const [idea, setIdea] = useState("");
   const [prompt, setPrompt] = useState("");
@@ -85,16 +87,52 @@ function Studio() {
   const [camera, setCamera] = useState<string>(CAMERA_MOVES[1]);
   const [effect, setEffect] = useState<string>("none");
   const [mood, setMood] = useState<string>("none");
+  const [motion, setMotion] = useState<MotionLevel>("medium");
   const [aspect, setAspect] = useState<Aspect>("16:9");
   const [seconds, setSeconds] = useState<Duration>("4");
+  const [resolution, setResolution] = useState<Resolution>("720p");
 
   const [phase, setPhase] = useState<Phase>("idle");
   const [progress, setProgress] = useState(0);
   const [elapsed, setElapsed] = useState(0);
   const [videoUrl, setVideoUrl] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
+  const [savedId, setSavedId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const cost = creditCost(seconds, resolution);
+  const credits = profile?.credits ?? null;
+  const shortOnCredits = Boolean(user && credits !== null && credits < cost);
+
+  // Re-open an existing render for editing / regeneration.
+  const source = useQuery({
+    queryKey: ["cloud-clip", from],
+    enabled: Boolean(from && user),
+    queryFn: () => getCloudClip(from!),
+  });
+
+  useEffect(() => {
+    const clip = source.data;
+    if (!clip) return;
+    setIdea(clip.idea);
+    setPrompt(clip.prompt);
+    if (clip.style) setStyle(clip.style as StyleId);
+    if (clip.camera) setCamera(clip.camera);
+    if (clip.effect) setEffect(clip.effect);
+    if (clip.mood) setMood(clip.mood);
+    if (clip.motion) setMotion(clip.motion as MotionLevel);
+    if (clip.aspect) setAspect(clip.aspect as Aspect);
+    if (clip.seconds) setSeconds(clip.seconds as Duration);
+    if (clip.resolution) setResolution(clip.resolution as Resolution);
+  }, [source.data]);
+
+  // Veo only renders 1080p at 8 seconds.
+  useEffect(() => {
+    if (resolution === "1080p" && seconds !== RESOLUTION_1080_SECONDS) {
+      setSeconds(RESOLUTION_1080_SECONDS as Duration);
+    }
+  }, [resolution, seconds]);
 
   useEffect(
     () => () => {
@@ -112,7 +150,16 @@ function Studio() {
 
   const promptMutation = useMutation({
     mutationFn: (value: string) =>
-      expand({ data: { idea: value, style, camera, effect, mood, aspect } }),
+      expand({
+        data: {
+          idea: value,
+          style,
+          camera: `${camera}, ${motionHint(motion)}`,
+          effect,
+          mood,
+          aspect,
+        },
+      }),
     onMutate: () => {
       setError(null);
       setPhase("prompting");
@@ -132,14 +179,20 @@ function Studio() {
     const blob = dataUrlToBlob(dataUrl);
     try {
       if (user) {
-        await saveCloudClip(user.id, {
+        const id = await saveCloudClip(user.id, {
           idea: title,
           prompt: usedPrompt,
           style,
           aspect,
           seconds,
+          camera,
+          effect,
+          mood,
+          motion,
+          resolution,
           blob,
         });
+        setSavedId(id);
       } else {
         await saveClip({
           id: crypto.randomUUID(),
@@ -157,7 +210,6 @@ function Studio() {
       /* vault is a convenience; playback still works */
     }
   };
-
 
   const watchJob = (id: string, usedPrompt: string) => {
     const tick = async () => {
@@ -193,20 +245,38 @@ function Studio() {
     setError(null);
     setVideoUrl(null);
     setSaved(false);
+    setSavedId(null);
     setProgress(0);
+
+    try {
+      if (user) {
+        await consumeCredits(cost);
+        await invalidateProfile(user.id);
+      }
+    } catch (e) {
+      setError((e as Error).message);
+      return;
+    }
+
     setPhase("rendering");
     try {
       const job = await start({
-        data: { prompt: base, seconds, size: aspectSize(aspect) },
+        data: { prompt: base, seconds, size: renderSize(aspect, resolution) },
       });
       watchJob(job.id, base);
     } catch (e) {
-      setError((e as Error).message);
+      setError(
+        (e as Error).message ||
+          "Monolith engine is currently unavailable. Please try again.",
+      );
       setPhase("idle");
     }
   };
 
   const busy = phase === "prompting" || phase === "rendering";
+  const stage = STAGES[Math.min(STAGES.length - 1, Math.floor(progress / 20))]!;
+
+
 
   return (
     <div className="min-h-screen bg-void text-foreground">
