@@ -581,7 +581,8 @@ function Studio() {
               ) : phase === "rendering" ? (
                 <div className="w-full px-8 py-16 text-center">
                   <Loader2 className="mx-auto size-8 animate-spin text-primary" />
-                  <p className="mt-6 text-xs tracking-[0.28em] uppercase">Synthesising frames</p>
+                  <p className="mt-6 text-xs tracking-[0.28em] uppercase">Monolith engine</p>
+                  <p className="mt-2 text-sm font-bold tracking-[0.16em] uppercase">{stage}…</p>
                   <p className="mt-2 text-sm text-muted-foreground">
                     {progress ? `${progress}% · ` : ""}
                     {Math.floor(elapsed / 60)}:{String(elapsed % 60).padStart(2, "0")} elapsed —
@@ -593,6 +594,16 @@ function Studio() {
                       style={{ width: `${Math.max(6, progress)}%` }}
                     />
                   </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (timer.current) clearTimeout(timer.current);
+                      setPhase("idle");
+                    }}
+                    className="mt-8 border border-border px-5 py-3 text-[11px] font-bold tracking-[0.22em] uppercase hover:border-foreground"
+                  >
+                    Stop watching
+                  </button>
                 </div>
               ) : (
                 <p className="px-8 py-20 text-center text-sm text-muted-foreground">
@@ -602,7 +613,8 @@ function Studio() {
             </div>
 
             <p className="mt-4 text-[11px] tracking-[0.2em] text-muted-foreground uppercase">
-              {STYLES.find((s) => s.id === style)?.label} · {camera} · {aspect} · {seconds}s
+              {STYLES.find((s) => s.id === style)?.label} · {camera} · {motion} motion · {aspect} ·{" "}
+              {seconds}s · {resolution}
               {effect !== "none" ? ` · ${effect}` : ""}
             </p>
 
@@ -612,14 +624,13 @@ function Studio() {
                   {saved ? (
                     <>
                       <Check className="size-4 text-primary" />{" "}
-                      {user ? "Saved to your account" : "Saved to this browser"}
-
+                      {user ? "Saved to your vault" : "Saved to this browser"}
                     </>
                   ) : (
                     "Clip ready"
                   )}
                 </p>
-                <div className="flex gap-3">
+                <div className="flex flex-wrap gap-3">
                   <a
                     href={videoUrl}
                     download="monolith-clip.mp4"
@@ -627,6 +638,15 @@ function Studio() {
                   >
                     <Download className="size-4" /> MP4
                   </a>
+                  {savedId ? (
+                    <Link
+                      to="/project/$id"
+                      params={{ id: savedId }}
+                      className="inline-flex items-center gap-2 border border-border px-5 py-3 text-xs font-bold tracking-[0.22em] uppercase transition-colors hover:border-foreground"
+                    >
+                      Open project <ArrowRight className="size-4" />
+                    </Link>
+                  ) : null}
                   <Link
                     to="/gallery"
                     className="inline-flex items-center gap-2 border border-border px-5 py-3 text-xs font-bold tracking-[0.22em] uppercase transition-colors hover:border-foreground"
@@ -636,6 +656,7 @@ function Studio() {
                 </div>
               </div>
             )}
+
           </section>
         </div>
       </main>
