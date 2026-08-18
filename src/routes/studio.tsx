@@ -31,9 +31,8 @@ import {
 } from "@/lib/studio-constants";
 
 export const Route = createFileRoute("/studio")({
-  validateSearch: (search: Record<string, unknown>) => ({
-    from: typeof search["from"] === "string" ? (search["from"] as string) : undefined,
-  }),
+  validateSearch: (search: Record<string, unknown>): { from?: string } =>
+    typeof search["from"] === "string" ? { from: search["from"] as string } : {},
   head: () => ({
     meta: [
       { title: "Studio — Render a clip from a sentence | Monolith" },

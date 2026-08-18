@@ -177,7 +177,7 @@ function RegisterPage() {
 
       <p className="mt-8 text-xs tracking-[0.18em] text-muted-foreground uppercase">
         Already have an account?{" "}
-        <Link to="/login" search={{ next: undefined }} className="text-foreground underline">
+        <Link to="/login" className="text-foreground underline">
           Sign in
         </Link>
       </p>

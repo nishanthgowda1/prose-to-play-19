@@ -77,7 +77,7 @@ function ForgotPasswordPage() {
       </form>
 
       <p className="mt-8 text-xs tracking-[0.18em] text-muted-foreground uppercase">
-        <Link to="/login" search={{ next: undefined }} className="hover:text-foreground">
+        <Link to="/login" className="hover:text-foreground">
           Back to sign in
         </Link>
       </p>

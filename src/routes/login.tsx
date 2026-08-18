@@ -6,9 +6,8 @@ import { lovable } from "@/integrations/lovable/index";
 import { AuthShell, Field, FormError } from "@/components/AuthShell";
 
 export const Route = createFileRoute("/login")({
-  validateSearch: (search: Record<string, unknown>) => ({
-    next: typeof search["next"] === "string" ? (search["next"] as string) : undefined,
-  }),
+  validateSearch: (search: Record<string, unknown>): { next?: string } =>
+    typeof search["next"] === "string" ? { next: search["next"] as string } : {},
   head: () => ({
     meta: [
       { title: "Sign in — Monolith text to animation studio" },
