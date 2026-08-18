@@ -4,6 +4,8 @@
  */
 import { supabase } from "@/integrations/supabase/client";
 
+export type ClipStatus = "processing" | "completed" | "failed";
+
 export type CloudClip = {
   id: string;
   idea: string;
@@ -11,6 +13,12 @@ export type CloudClip = {
   style: string | null;
   aspect: string | null;
   seconds: string | null;
+  camera: string | null;
+  effect: string | null;
+  mood: string | null;
+  motion: string | null;
+  resolution: string | null;
+  status: ClipStatus;
   favorite: boolean;
   createdAt: number;
   storagePath: string;
@@ -24,6 +32,12 @@ type Row = {
   style: string | null;
   aspect: string | null;
   seconds: string | null;
+  camera: string | null;
+  effect: string | null;
+  mood: string | null;
+  motion: string | null;
+  resolution: string | null;
+  status: string | null;
   favorite: boolean;
   created_at: string;
   storage_path: string;
@@ -35,30 +49,44 @@ export type NewCloudClip = {
   style?: string | undefined;
   aspect?: string | undefined;
   seconds?: string | undefined;
+  camera?: string | undefined;
+  effect?: string | undefined;
+  mood?: string | undefined;
+  motion?: string | undefined;
+  resolution?: string | undefined;
   favorite?: boolean | undefined;
   blob: Blob;
   createdAt?: number | undefined;
 };
 
-
-async function withUrls(rows: Row[]): Promise<CloudClip[]> {
-  const paths = rows.map((r) => r.storage_path);
-  const signed = paths.length
-    ? ((await supabase.storage.from("clips").createSignedUrls(paths, 3600)).data ?? [])
-    : [];
-  const urlByPath = new Map(signed.map((s) => [s.path ?? "", s.signedUrl]));
-  return rows.map((r) => ({
+function toClip(r: Row, url: string | null): CloudClip {
+  return {
     id: r.id,
     idea: r.idea,
     prompt: r.prompt,
     style: r.style,
     aspect: r.aspect,
     seconds: r.seconds,
+    camera: r.camera,
+    effect: r.effect,
+    mood: r.mood,
+    motion: r.motion,
+    resolution: r.resolution,
+    status: (r.status as ClipStatus) ?? "completed",
     favorite: r.favorite,
     createdAt: new Date(r.created_at).getTime(),
     storagePath: r.storage_path,
-    url: urlByPath.get(r.storage_path) ?? null,
-  }));
+    url,
+  };
+}
+
+async function withUrls(rows: Row[]): Promise<CloudClip[]> {
+  const paths = rows.map((r) => r.storage_path).filter(Boolean);
+  const signed = paths.length
+    ? ((await supabase.storage.from("clips").createSignedUrls(paths, 3600)).data ?? [])
+    : [];
+  const urlByPath = new Map(signed.map((s) => [s.path ?? "", s.signedUrl]));
+  return rows.map((r) => toClip(r, urlByPath.get(r.storage_path) ?? null));
 }
 
 export async function listCloudClips(): Promise<CloudClip[]> {
@@ -70,28 +98,51 @@ export async function listCloudClips(): Promise<CloudClip[]> {
   return withUrls((data ?? []) as Row[]);
 }
 
-export async function saveCloudClip(userId: string, clip: NewCloudClip): Promise<void> {
+/** Reads a single clip. RLS makes another user's id return null rather than their data. */
+export async function getCloudClip(id: string): Promise<CloudClip | null> {
+  const { data, error } = await supabase.from("clips").select("*").eq("id", id).maybeSingle();
+  if (error) throw error;
+  if (!data) return null;
+  const row = data as Row;
+  const signed = row.storage_path
+    ? await supabase.storage.from("clips").createSignedUrl(row.storage_path, 3600)
+    : null;
+  return toClip(row, signed?.data?.signedUrl ?? null);
+}
+
+export async function saveCloudClip(userId: string, clip: NewCloudClip): Promise<string> {
   const path = `${userId}/${crypto.randomUUID()}.mp4`;
   const upload = await supabase.storage
     .from("clips")
     .upload(path, clip.blob, { contentType: "video/mp4" });
   if (upload.error) throw upload.error;
 
-  const { error } = await supabase.from("clips").insert({
-    user_id: userId,
-    idea: clip.idea,
-    prompt: clip.prompt,
-    style: clip.style ?? null,
-    aspect: clip.aspect ?? null,
-    seconds: clip.seconds ?? null,
-    favorite: clip.favorite ?? false,
-    storage_path: path,
-    ...(clip.createdAt ? { created_at: new Date(clip.createdAt).toISOString() } : {}),
-  });
+  const { data, error } = await supabase
+    .from("clips")
+    .insert({
+      user_id: userId,
+      idea: clip.idea,
+      prompt: clip.prompt,
+      style: clip.style ?? null,
+      aspect: clip.aspect ?? null,
+      seconds: clip.seconds ?? null,
+      camera: clip.camera ?? null,
+      effect: clip.effect ?? null,
+      mood: clip.mood ?? null,
+      motion: clip.motion ?? null,
+      resolution: clip.resolution ?? null,
+      status: "completed",
+      favorite: clip.favorite ?? false,
+      storage_path: path,
+      ...(clip.createdAt ? { created_at: new Date(clip.createdAt).toISOString() } : {}),
+    })
+    .select("id")
+    .single();
   if (error) {
     await supabase.storage.from("clips").remove([path]);
     throw error;
   }
+  return data.id as string;
 }
 
 export async function setCloudFavorite(id: string, favorite: boolean): Promise<void> {
@@ -107,7 +158,7 @@ export async function renameCloudClip(id: string, idea: string): Promise<void> {
 export async function deleteCloudClip(id: string, storagePath: string): Promise<void> {
   const { error } = await supabase.from("clips").delete().eq("id", id);
   if (error) throw error;
-  await supabase.storage.from("clips").remove([storagePath]);
+  if (storagePath) await supabase.storage.from("clips").remove([storagePath]);
 }
 
 export async function clearCloudClips(clips: CloudClip[]): Promise<void> {
@@ -120,5 +171,5 @@ export async function clearCloudClips(clips: CloudClip[]): Promise<void> {
       clips.map((c) => c.id),
     );
   if (error) throw error;
-  await supabase.storage.from("clips").remove(clips.map((c) => c.storagePath));
+  await supabase.storage.from("clips").remove(clips.map((c) => c.storagePath).filter(Boolean));
 }
