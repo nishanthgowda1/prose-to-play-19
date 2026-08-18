@@ -20,6 +20,7 @@ import { Route as GalleryRouteImport } from './routes/gallery'
 import { Route as HowItWorksRouteImport } from './routes/how-it-works'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as ManifestoRouteImport } from './routes/manifesto'
+import { Route as PricingRouteImport } from './routes/pricing'
 import { Route as RegisterRouteImport } from './routes/register'
 import { Route as StudioRouteImport } from './routes/studio'
 
@@ -78,6 +79,11 @@ const ManifestoRoute = ManifestoRouteImport.update({
   path: '/manifesto',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PricingRoute = PricingRouteImport.update({
+  id: '/pricing',
+  path: '/pricing',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const RegisterRoute = RegisterRouteImport.update({
   id: '/register',
   path: '/register',
@@ -101,6 +107,7 @@ export interface FileRoutesByFullPath {
   '/how-it-works': typeof HowItWorksRoute
   '/login': typeof LoginRoute
   '/manifesto': typeof ManifestoRoute
+  '/pricing': typeof PricingRoute
   '/register': typeof RegisterRoute
   '/studio': typeof StudioRoute
 }
@@ -116,6 +123,7 @@ export interface FileRoutesByTo {
   '/how-it-works': typeof HowItWorksRoute
   '/login': typeof LoginRoute
   '/manifesto': typeof ManifestoRoute
+  '/pricing': typeof PricingRoute
   '/register': typeof RegisterRoute
   '/studio': typeof StudioRoute
 }
@@ -132,6 +140,7 @@ export interface FileRoutesById {
   '/how-it-works': typeof HowItWorksRoute
   '/login': typeof LoginRoute
   '/manifesto': typeof ManifestoRoute
+  '/pricing': typeof PricingRoute
   '/register': typeof RegisterRoute
   '/studio': typeof StudioRoute
 }
@@ -149,6 +158,7 @@ export interface FileRouteTypes {
     | '/how-it-works'
     | '/login'
     | '/manifesto'
+    | '/pricing'
     | '/register'
     | '/studio'
   fileRoutesByTo: FileRoutesByTo
@@ -164,6 +174,7 @@ export interface FileRouteTypes {
     | '/how-it-works'
     | '/login'
     | '/manifesto'
+    | '/pricing'
     | '/register'
     | '/studio'
   id:
@@ -179,6 +190,7 @@ export interface FileRouteTypes {
     | '/how-it-works'
     | '/login'
     | '/manifesto'
+    | '/pricing'
     | '/register'
     | '/studio'
   fileRoutesById: FileRoutesById
@@ -195,6 +207,7 @@ export interface RootRouteChildren {
   HowItWorksRoute: typeof HowItWorksRoute
   LoginRoute: typeof LoginRoute
   ManifestoRoute: typeof ManifestoRoute
+  PricingRoute: typeof PricingRoute
   RegisterRoute: typeof RegisterRoute
   StudioRoute: typeof StudioRoute
 }
@@ -278,6 +291,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ManifestoRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/pricing': {
+      id: '/pricing'
+      path: '/pricing'
+      fullPath: '/pricing'
+      preLoaderRoute: typeof PricingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/register': {
       id: '/register'
       path: '/register'
@@ -307,6 +327,7 @@ const rootRouteChildren: RootRouteChildren = {
   HowItWorksRoute: HowItWorksRoute,
   LoginRoute: LoginRoute,
   ManifestoRoute: ManifestoRoute,
+  PricingRoute: PricingRoute,
   RegisterRoute: RegisterRoute,
   StudioRoute: StudioRoute,
 }
