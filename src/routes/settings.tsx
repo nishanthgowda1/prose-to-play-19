@@ -19,7 +19,10 @@ export const Route = createFileRoute("/settings")({
           "Manage your Monolith account: motion preferences, privacy, security, signing out and deleting everything you have rendered.",
       },
       { property: "og:title", content: "Monolith settings" },
-      { property: "og:description", content: "Account, appearance, privacy and security controls." },
+      {
+        property: "og:description",
+        content: "Account, appearance, privacy and security controls.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],

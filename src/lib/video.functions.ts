@@ -87,11 +87,7 @@ export const startVideo = createServerFn({ method: "POST" })
     const sizes = ["1280x720", "720x1280", "1920x1080", "1080x1920"];
     const size = sizes.includes(input.size ?? "") ? input.size! : "1280x720";
     const hd = size === "1920x1080" || size === "1080x1920";
-    const seconds = hd
-      ? "8"
-      : ["4", "6", "8"].includes(input.seconds ?? "")
-        ? input.seconds!
-        : "4";
+    const seconds = hd ? "8" : ["4", "6", "8"].includes(input.seconds ?? "") ? input.seconds! : "4";
     return { prompt: prompt.slice(0, 2000), seconds, size };
   })
   .handler(async ({ data }) => {
@@ -110,7 +106,6 @@ export const startVideo = createServerFn({ method: "POST" })
     const job = (await res.json()) as { id: string; status: string };
     return { id: job.id, status: job.status };
   });
-
 
 export type VideoPoll =
   | { status: "in_progress"; progress: number }

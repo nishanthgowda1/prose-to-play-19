@@ -57,9 +57,21 @@ const CAPABILITIES = [
 ];
 
 const STEPS = [
-  { n: "01", t: "Describe", d: "One sentence is enough. Fights, weather, creatures, abstractions." },
-  { n: "02", t: "Expand", d: "The prompt engine turns it into a dense cinematic paragraph you can edit." },
-  { n: "03", t: "Render", d: "A short clip is generated frame by frame. Roughly one to three minutes." },
+  {
+    n: "01",
+    t: "Describe",
+    d: "One sentence is enough. Fights, weather, creatures, abstractions.",
+  },
+  {
+    n: "02",
+    t: "Expand",
+    d: "The prompt engine turns it into a dense cinematic paragraph you can edit.",
+  },
+  {
+    n: "03",
+    t: "Render",
+    d: "A short clip is generated frame by frame. Roughly one to three minutes.",
+  },
   { n: "04", t: "Keep", d: "Play it, download the MP4, or leave it in the vault for later." },
 ];
 

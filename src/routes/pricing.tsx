@@ -93,7 +93,13 @@ function PricingPage() {
               ))}
             </ul>
             <Link
-              to={t.name === "Workshop" ? "/contact" : t.name === "Free" ? "/register" : "/subscription"}
+              to={
+                t.name === "Workshop"
+                  ? "/contact"
+                  : t.name === "Free"
+                    ? "/register"
+                    : "/subscription"
+              }
               className={`mt-10 block px-6 py-4 text-center text-xs font-bold tracking-[0.22em] uppercase ${
                 t.highlight
                   ? "bg-primary text-primary-foreground"
@@ -126,9 +132,7 @@ function PricingPage() {
                   <td className="p-4 font-bold">{d} seconds</td>
                   {RESOLUTIONS.map((r) => (
                     <td key={r.id} className="p-4 text-muted-foreground">
-                      {r.id === "1080p" && d !== "8"
-                        ? "—"
-                        : `${creditCost(d, r.id)} credits`}
+                      {r.id === "1080p" && d !== "8" ? "—" : `${creditCost(d, r.id)} credits`}
                     </td>
                   ))}
                 </tr>

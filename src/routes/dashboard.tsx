@@ -18,7 +18,10 @@ export const Route = createFileRoute("/dashboard")({
           "Your Monolith control room: render credits, recent animated scenes and a direct route back into the studio.",
       },
       { property: "og:title", content: "Monolith dashboard" },
-      { property: "og:description", content: "Credits, recent renders and a route into the studio." },
+      {
+        property: "og:description",
+        content: "Credits, recent renders and a route into the studio.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],

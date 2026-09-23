@@ -68,7 +68,6 @@ const STAGES = [
   "06 Finalising",
 ] as const;
 
-
 type Phase = "idle" | "prompting" | "rendering" | "done";
 
 const chip = (active: boolean) =>
@@ -292,8 +291,7 @@ function Studio() {
     } catch (e) {
       setError(
         `${
-          (e as Error).message ||
-          "Monolith engine is currently unavailable. Please try again."
+          (e as Error).message || "Monolith engine is currently unavailable. Please try again."
         } Your credits have been returned.`,
       );
       setPhase("idle");
@@ -303,8 +301,6 @@ function Studio() {
 
   const busy = phase === "prompting" || phase === "rendering";
   const stage = STAGES[Math.min(STAGES.length - 1, Math.floor(progress / 20))]!;
-
-
 
   return (
     <div className="min-h-screen bg-void text-foreground">
@@ -570,7 +566,6 @@ function Studio() {
               </p>
             )}
 
-
             {prompt && (
               <div className="mt-10">
                 <label
@@ -688,7 +683,6 @@ function Studio() {
                 </div>
               </div>
             )}
-
           </section>
         </div>
       </main>

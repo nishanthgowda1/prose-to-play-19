@@ -33,9 +33,7 @@ export function PageShell({
 }
 
 export function SectionLabel({ children }: { children: ReactNode }) {
-  return (
-    <p className="text-[11px] tracking-[0.3em] text-muted-foreground uppercase">{children}</p>
-  );
+  return <p className="text-[11px] tracking-[0.3em] text-muted-foreground uppercase">{children}</p>;
 }
 
 export function Stat({ label, value }: { label: string; value: ReactNode }) {
