@@ -627,6 +627,10 @@ function Studio() {
                     onClick={() => {
                       if (timer.current) clearTimeout(timer.current);
                       setPhase("idle");
+                      if (reserved.current) {
+                        setError("Render cancelled. Your credits have been returned.");
+                      }
+                      void refundReserved();
                     }}
                     className="mt-8 border border-border px-5 py-3 text-[11px] font-bold tracking-[0.22em] uppercase hover:border-foreground"
                   >
