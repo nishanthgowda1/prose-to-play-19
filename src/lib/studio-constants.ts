@@ -1,14 +1,7 @@
 // Client-safe vocabulary shared by the studio, gallery and marketing pages.
 
 export type StyleId =
-  | "anime"
-  | "ghibli"
-  | "pixar"
-  | "realistic"
-  | "comic"
-  | "cyberpunk"
-  | "fantasy"
-  | "noir";
+  "anime" | "ghibli" | "pixar" | "realistic" | "comic" | "cyberpunk" | "fantasy" | "noir";
 
 export const STYLES: Array<{ id: StyleId; label: string; blurb: string; look: string }> = [
   {
@@ -113,12 +106,36 @@ export const PROMPT_IDEAS = [
 ];
 
 export const PIPELINE = [
-  { id: "read", label: "Read the sentence", body: "Your line is parsed for subject, setting, action and tone." },
-  { id: "direct", label: "Art direction", body: "Style, camera move, weather and mood are folded into the brief." },
-  { id: "prompt", label: "Prompt engineering", body: "A language model expands everything into one dense cinematic paragraph you can edit." },
-  { id: "frames", label: "Frame synthesis", body: "A diffusion video model renders every frame from noise at 24fps." },
-  { id: "deliver", label: "Delivery", body: "The MP4 streams back to your browser, plays instantly and downloads on demand." },
-  { id: "vault", label: "Local vault", body: "The clip is written to your device's own storage. Nothing is uploaded or kept by us." },
+  {
+    id: "read",
+    label: "Read the sentence",
+    body: "Your line is parsed for subject, setting, action and tone.",
+  },
+  {
+    id: "direct",
+    label: "Art direction",
+    body: "Style, camera move, weather and mood are folded into the brief.",
+  },
+  {
+    id: "prompt",
+    label: "Prompt engineering",
+    body: "A language model expands everything into one dense cinematic paragraph you can edit.",
+  },
+  {
+    id: "frames",
+    label: "Frame synthesis",
+    body: "A diffusion video model renders every frame from noise at 24fps.",
+  },
+  {
+    id: "deliver",
+    label: "Delivery",
+    body: "The MP4 streams back to your browser, plays instantly and downloads on demand.",
+  },
+  {
+    id: "vault",
+    label: "Local vault",
+    body: "The clip is written to your device's own storage. Nothing is uploaded or kept by us.",
+  },
 ] as const;
 
 export function styleLook(id: string): string {

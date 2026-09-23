@@ -1,6 +1,15 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { CloudUpload, Download, Film, Loader2, Maximize2, Pencil, Star, Trash2 } from "lucide-react";
+import {
+  CloudUpload,
+  Download,
+  Film,
+  Loader2,
+  Maximize2,
+  Pencil,
+  Star,
+  Trash2,
+} from "lucide-react";
 import { SiteFooter, SiteNav } from "@/components/SiteChrome";
 import {
   clearClips,
@@ -138,7 +147,10 @@ function Gallery() {
 
   const wipe = async () => {
     if (!rows) return;
-    if (user) await clearCloudClips(rows.map((r) => ({ id: r.id, storagePath: r.cloudPath! }) as CloudClip));
+    if (user)
+      await clearCloudClips(
+        rows.map((r) => ({ id: r.id, storagePath: r.cloudPath! }) as CloudClip),
+      );
     else await clearClips();
     await load();
   };
@@ -317,7 +329,9 @@ function Gallery() {
                 {(row.style || row.aspect || row.seconds) && (
                   <p className="mt-2 flex flex-wrap gap-2 text-[10px] tracking-[0.16em] text-muted-foreground uppercase">
                     {row.style && (
-                      <span className="border border-border px-2 py-1">{styleLabel(row.style)}</span>
+                      <span className="border border-border px-2 py-1">
+                        {styleLabel(row.style)}
+                      </span>
                     )}
                     {row.aspect && (
                       <span className="border border-border px-2 py-1">{row.aspect}</span>
@@ -346,7 +360,6 @@ function Gallery() {
                       </Link>
                     )}
                     <button
-
                       type="button"
                       onClick={() => rename(row)}
                       className="border border-border p-2.5 transition-colors hover:border-foreground"

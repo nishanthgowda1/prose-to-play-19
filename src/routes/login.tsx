@@ -17,7 +17,10 @@ export const Route = createFileRoute("/login")({
           "Sign in to Monolith to render cinematic animations from text and reach your vault from any device.",
       },
       { property: "og:title", content: "Sign in to Monolith" },
-      { property: "og:description", content: "Render cinematic animations from a single sentence." },
+      {
+        property: "og:description",
+        content: "Render cinematic animations from a single sentence.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],

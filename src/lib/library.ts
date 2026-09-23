@@ -17,7 +17,6 @@ export type Clip = {
 
 export type ClipMeta = Omit<Clip, "blob">;
 
-
 const DB_NAME = "monolith-clips";
 const STORE = "clips";
 
@@ -39,7 +38,10 @@ function openDb(): Promise<IDBDatabase> {
   });
 }
 
-function tx<T>(mode: IDBTransactionMode, run: (store: IDBObjectStore) => IDBRequest<T>): Promise<T> {
+function tx<T>(
+  mode: IDBTransactionMode,
+  run: (store: IDBObjectStore) => IDBRequest<T>,
+): Promise<T> {
   return openDb().then(
     (db) =>
       new Promise<T>((resolve, reject) => {
@@ -71,7 +73,10 @@ export async function deleteClip(id: string): Promise<void> {
 /** Toggle the favourite flag on a stored clip. */
 export async function toggleFavorite(id: string): Promise<void> {
   if (!isBrowser()) return;
-  const clip = await tx<Clip | undefined>("readonly", (s) => s.get(id) as IDBRequest<Clip | undefined>);
+  const clip = await tx<Clip | undefined>(
+    "readonly",
+    (s) => s.get(id) as IDBRequest<Clip | undefined>,
+  );
   if (!clip) return;
   await tx("readwrite", (s) => s.put({ ...clip, favorite: !clip.favorite }));
 }
@@ -79,11 +84,13 @@ export async function toggleFavorite(id: string): Promise<void> {
 /** Rename a stored clip's title. */
 export async function renameClip(id: string, idea: string): Promise<void> {
   if (!isBrowser()) return;
-  const clip = await tx<Clip | undefined>("readonly", (s) => s.get(id) as IDBRequest<Clip | undefined>);
+  const clip = await tx<Clip | undefined>(
+    "readonly",
+    (s) => s.get(id) as IDBRequest<Clip | undefined>,
+  );
   if (!clip) return;
   await tx("readwrite", (s) => s.put({ ...clip, idea }));
 }
-
 
 export async function clearClips(): Promise<void> {
   if (!isBrowser()) return;

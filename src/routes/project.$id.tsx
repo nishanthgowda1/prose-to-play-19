@@ -138,18 +138,16 @@ function ProjectPage() {
   };
 
   return (
-    <PageShell kicker="Project" title={data.idea} intro={`Rendered ${new Date(data.createdAt).toLocaleString()}`}>
+    <PageShell
+      kicker="Project"
+      title={data.idea}
+      intro={`Rendered ${new Date(data.createdAt).toLocaleString()}`}
+    >
       <div className="grid gap-10 lg:grid-cols-[2fr_1fr]">
         <div>
           <div className="border border-border bg-background">
             {data.url ? (
-              <video
-                src={data.url}
-                controls
-                playsInline
-                preload="metadata"
-                className="w-full"
-              />
+              <video src={data.url} controls playsInline preload="metadata" className="w-full" />
             ) : (
               <div className="flex aspect-video items-center justify-center text-xs tracking-[0.3em] text-muted-foreground uppercase">
                 No playable file
@@ -180,7 +178,9 @@ function ProjectPage() {
                 await refresh();
               }}
               className={`inline-flex items-center gap-2 border px-6 py-4 text-xs font-bold tracking-[0.22em] uppercase ${
-                data.favorite ? "border-primary text-primary" : "border-border hover:border-foreground"
+                data.favorite
+                  ? "border-primary text-primary"
+                  : "border-border hover:border-foreground"
               }`}
             >
               <Star className="size-4" /> {data.favorite ? "Favourited" : "Favourite"}
