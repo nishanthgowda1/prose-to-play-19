@@ -271,9 +271,11 @@ function Studio() {
     setSavedId(null);
     setProgress(0);
 
+    reserved.current = 0;
     try {
       if (user) {
         await consumeCredits(cost);
+        reserved.current = cost;
         await invalidateProfile(user.id);
       }
     } catch (e) {
@@ -289,10 +291,13 @@ function Studio() {
       watchJob(job.id, base);
     } catch (e) {
       setError(
-        (e as Error).message ||
-          "Monolith engine is currently unavailable. Please try again.",
+        `${
+          (e as Error).message ||
+          "Monolith engine is currently unavailable. Please try again."
+        } Your credits have been returned.`,
       );
       setPhase("idle");
+      void refundReserved();
     }
   };
 
