@@ -82,7 +82,11 @@ function WireGrid() {
       m.transparent = true;
       m.opacity = 0.22;
     };
-    Array.isArray(mat) ? mat.forEach(apply) : apply(mat);
+    if (Array.isArray(mat)) {
+      mat.forEach(apply);
+    } else {
+      apply(mat);
+    }
     return g;
   }, []);
   return <primitive object={grid} position={[0, -2.6, 0]} />;

@@ -116,7 +116,7 @@ export function SiteNav() {
               <li>
                 <Link
                   to="/login"
-                 
+
                   className="text-xs tracking-[0.22em] text-muted-foreground uppercase transition-colors hover:text-foreground"
                 >
                   Login
@@ -188,7 +188,7 @@ export function SiteNav() {
             <>
               <Link
                 to="/login"
-               
+
                 onClick={() => setOpen(false)}
                 className="border border-border px-6 py-4 text-center text-xs font-bold tracking-[0.22em] uppercase"
               >
@@ -271,22 +271,42 @@ export function SiteFooter() {
           <p className="text-[11px] tracking-[0.3em] text-muted-foreground uppercase">Elsewhere</p>
           <ul className="mt-4 space-y-2 text-xs uppercase">
             <li>
-              <a href="https://github.com" target="_blank" rel="noreferrer" className="hover:text-primary">
+              <a
+                href="https://github.com"
+                target="_blank"
+                rel="noreferrer"
+                className="hover:text-primary"
+              >
                 GitHub
               </a>
             </li>
             <li>
-              <a href="https://instagram.com" target="_blank" rel="noreferrer" className="hover:text-primary">
+              <a
+                href="https://instagram.com"
+                target="_blank"
+                rel="noreferrer"
+                className="hover:text-primary"
+              >
                 Instagram
               </a>
             </li>
             <li>
-              <a href="https://youtube.com" target="_blank" rel="noreferrer" className="hover:text-primary">
+              <a
+                href="https://youtube.com"
+                target="_blank"
+                rel="noreferrer"
+                className="hover:text-primary"
+              >
                 YouTube
               </a>
             </li>
             <li>
-              <a href="https://linkedin.com" target="_blank" rel="noreferrer" className="hover:text-primary">
+              <a
+                href="https://linkedin.com"
+                target="_blank"
+                rel="noreferrer"
+                className="hover:text-primary"
+              >
                 LinkedIn
               </a>
             </li>
