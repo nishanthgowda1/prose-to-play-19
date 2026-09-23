@@ -101,6 +101,7 @@ export type Database = {
     }
     Functions: {
       consume_credits: { Args: { _amount: number }; Returns: number }
+      refund_credits: { Args: { _amount: number }; Returns: number }
     }
     Enums: {
       [_ in never]: never
