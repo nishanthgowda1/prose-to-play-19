@@ -56,6 +56,12 @@ export async function consumeCredits(amount: number): Promise<number> {
   return data as number;
 }
 
+/** Gives back credits reserved for a render that never produced a clip. */
+export async function refundCredits(amount: number): Promise<void> {
+  if (!amount) return;
+  await supabase.rpc("refund_credits", { _amount: amount });
+}
+
 export const FREE_CREDITS = 100;
 
 /** Credit price of a render: 10 per 4 seconds, doubled at 1080p. */

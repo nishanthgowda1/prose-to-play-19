@@ -8,7 +8,13 @@ import { expandPrompt, pollVideo, startVideo } from "@/lib/video.functions";
 import { dataUrlToBlob, saveClip } from "@/lib/library";
 import { getCloudClip, saveCloudClip } from "@/lib/cloud-clips";
 import { useAuth } from "@/lib/auth";
-import { consumeCredits, creditCost, useInvalidateProfile, useProfile } from "@/lib/profile";
+import {
+  consumeCredits,
+  creditCost,
+  refundCredits,
+  useInvalidateProfile,
+  useProfile,
+} from "@/lib/profile";
 
 import {
   ASPECTS,
@@ -100,6 +106,20 @@ function Studio() {
   const [savedId, setSavedId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  /** Credits held for the render in flight; given back if no clip arrives. */
+  const reserved = useRef(0);
+
+  const refundReserved = async () => {
+    const amount = reserved.current;
+    reserved.current = 0;
+    if (!amount || !user) return;
+    try {
+      await refundCredits(amount);
+      await invalidateProfile(user.id);
+    } catch {
+      /* balance refreshes on next load */
+    }
+  };
 
   const cost = creditCost(seconds, resolution);
   const credits = profile?.credits ?? null;
@@ -221,16 +241,19 @@ function Studio() {
           return;
         }
         if (res.status === "failed") {
-          setError(res.message);
+          setError(`${res.message} Your credits have been returned.`);
           setPhase("idle");
+          void refundReserved();
           return;
         }
+        reserved.current = 0;
         setVideoUrl(res.dataUrl);
         setPhase("done");
         void store(res.dataUrl, usedPrompt);
       } catch (e) {
-        setError((e as Error).message);
+        setError(`${(e as Error).message} Your credits have been returned.`);
         setPhase("idle");
+        void refundReserved();
       }
     };
     timer.current = setTimeout(tick, 6000);
@@ -248,9 +271,11 @@ function Studio() {
     setSavedId(null);
     setProgress(0);
 
+    reserved.current = 0;
     try {
       if (user) {
         await consumeCredits(cost);
+        reserved.current = cost;
         await invalidateProfile(user.id);
       }
     } catch (e) {
@@ -266,10 +291,13 @@ function Studio() {
       watchJob(job.id, base);
     } catch (e) {
       setError(
-        (e as Error).message ||
-          "Monolith engine is currently unavailable. Please try again.",
+        `${
+          (e as Error).message ||
+          "Monolith engine is currently unavailable. Please try again."
+        } Your credits have been returned.`,
       );
       setPhase("idle");
+      void refundReserved();
     }
   };
 
@@ -599,6 +627,10 @@ function Studio() {
                     onClick={() => {
                       if (timer.current) clearTimeout(timer.current);
                       setPhase("idle");
+                      if (reserved.current) {
+                        setError("Render cancelled. Your credits have been returned.");
+                      }
+                      void refundReserved();
                     }}
                     className="mt-8 border border-border px-5 py-3 text-[11px] font-bold tracking-[0.22em] uppercase hover:border-foreground"
                   >
