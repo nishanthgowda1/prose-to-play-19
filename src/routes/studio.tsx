@@ -8,7 +8,13 @@ import { expandPrompt, pollVideo, startVideo } from "@/lib/video.functions";
 import { dataUrlToBlob, saveClip } from "@/lib/library";
 import { getCloudClip, saveCloudClip } from "@/lib/cloud-clips";
 import { useAuth } from "@/lib/auth";
-import { consumeCredits, creditCost, useInvalidateProfile, useProfile } from "@/lib/profile";
+import {
+  consumeCredits,
+  creditCost,
+  refundCredits,
+  useInvalidateProfile,
+  useProfile,
+} from "@/lib/profile";
 
 import {
   ASPECTS,
