@@ -241,16 +241,19 @@ function Studio() {
           return;
         }
         if (res.status === "failed") {
-          setError(res.message);
+          setError(`${res.message} Your credits have been returned.`);
           setPhase("idle");
+          void refundReserved();
           return;
         }
+        reserved.current = 0;
         setVideoUrl(res.dataUrl);
         setPhase("done");
         void store(res.dataUrl, usedPrompt);
       } catch (e) {
-        setError((e as Error).message);
+        setError(`${(e as Error).message} Your credits have been returned.`);
         setPhase("idle");
+        void refundReserved();
       }
     };
     timer.current = setTimeout(tick, 6000);
