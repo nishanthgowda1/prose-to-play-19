@@ -100,6 +100,20 @@ function Studio() {
   const [savedId, setSavedId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  /** Credits held for the render in flight; given back if no clip arrives. */
+  const reserved = useRef(0);
+
+  const refundReserved = async () => {
+    const amount = reserved.current;
+    reserved.current = 0;
+    if (!amount || !user) return;
+    try {
+      await refundCredits(amount);
+      await invalidateProfile(user.id);
+    } catch {
+      /* balance refreshes on next load */
+    }
+  };
 
   const cost = creditCost(seconds, resolution);
   const credits = profile?.credits ?? null;
