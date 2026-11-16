@@ -3,7 +3,11 @@ import { validateImage } from "./animation-input";
 
 function canvasBlob(canvas: HTMLCanvasElement): Promise<Blob> {
   return new Promise((resolve, reject) => {
-    canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error("Could not prepare this image.")), "image/jpeg", 0.92);
+    canvas.toBlob(
+      (blob) => (blob ? resolve(blob) : reject(new Error("Could not prepare this image."))),
+      "image/jpeg",
+      0.92,
+    );
   });
 }
 
@@ -40,10 +44,12 @@ export async function finalFrame(url: string): Promise<Blob> {
   try {
     await new Promise<void>((resolve, reject) => {
       video.onloadeddata = () => resolve();
-      video.onerror = () => reject(new Error("Could not read the original clip. Reopen it and try again."));
+      video.onerror = () =>
+        reject(new Error("Could not read the original clip. Reopen it and try again."));
       video.src = url;
     });
-    if (!Number.isFinite(video.duration) || video.duration <= 0) throw new Error("This clip has no readable final frame.");
+    if (!Number.isFinite(video.duration) || video.duration <= 0)
+      throw new Error("This clip has no readable final frame.");
     await new Promise<void>((resolve, reject) => {
       video.onseeked = () => resolve();
       video.onerror = () => reject(new Error("Could not read the final frame."));
@@ -58,7 +64,9 @@ export async function finalFrame(url: string): Promise<Blob> {
 
 export async function uploadStartingFrame(userId: string, blob: Blob) {
   const path = `${userId}/frames/${crypto.randomUUID()}.jpg`;
-  const { error } = await supabase.storage.from("clips").upload(path, blob, { contentType: "image/jpeg" });
+  const { error } = await supabase.storage
+    .from("clips")
+    .upload(path, blob, { contentType: "image/jpeg" });
   if (error) throw new Error("Could not upload the starting image. Please try again.");
   return path;
 }

@@ -11,6 +11,7 @@ import {
 } from "@/lib/cloud-clips";
 import { styleLabel } from "@/lib/studio-constants";
 import { PageShell } from "@/components/PageShell";
+import { Button } from "@/components/ui/button";
 import { RequireAuth } from "@/components/RequireAuth";
 
 export const Route = createFileRoute("/project/$id")({
@@ -185,6 +186,17 @@ function ProjectPage() {
             >
               <Star className="size-4" /> {data.favorite ? "Favourited" : "Favourite"}
             </button>
+            {data.status === "completed" && data.url && (
+              <Button
+                asChild
+                variant="outline"
+                className="h-auto rounded-none px-6 py-4 text-xs uppercase"
+              >
+                <Link to="/studio" search={{ continue: data.id }}>
+                  Continue clip →
+                </Link>
+              </Button>
+            )}
             <Link
               to="/studio"
               search={{ from: data.id }}

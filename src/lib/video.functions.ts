@@ -3,32 +3,10 @@ import { generateVideo, getVideo, downloadVideo } from "@lovable.dev/ai-gateway"
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { validateFramePath } from "./animation-input";
 
-const GATEWAY = "https://ai.gateway.lovable.dev/v1";
-
 function requireKey() {
   const key = process.env["LOVABLE_API_KEY"];
   if (!key) throw new Error("AI is not configured for this project yet.");
   return key;
-}
-
-async function gatewayError(res: Response) {
-  const text = await res.text();
-  let message = text;
-  try {
-    const parsed = JSON.parse(text) as { message?: string; error?: { message?: string } };
-    message = parsed.message ?? parsed.error?.message ?? text;
-  } catch {
-    /* keep raw text */
-  }
-  if (res.status === 429) {
-    return new Error(message || "Too many requests right now. Please wait a moment and try again.");
-  }
-  if (res.status === 402) {
-    return new Error(
-      message || "You are out of AI credits. Add credits in Settings to keep generating.",
-    );
-  }
-  return new Error(message || `Request failed (${res.status}).`);
 }
 
 /** Turn a short idea into a rich, cinematic video prompt. */
@@ -85,15 +63,21 @@ export const expandPrompt = createServerFn({ method: "POST" })
 /** Start a short, cheap video generation job. */
 export const startVideo = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: { prompt: string; seconds?: string; size?: string; framePath?: string }) => {
-    const prompt = input?.prompt?.trim();
-    if (!prompt) throw new Error("Prompt is empty.");
-    const sizes = ["1280x720", "720x1280", "1920x1080", "1080x1920"];
-    const size = sizes.includes(input.size ?? "") ? (input.size ?? "1280x720") : "1280x720";
-    const hd = size === "1920x1080" || size === "1080x1920";
-    const seconds = hd ? "8" : ["4", "6", "8"].includes(input.seconds ?? "") ? (input.seconds ?? "4") : "4";
-    return { prompt: prompt.slice(0, 2000), seconds, size, framePath: input.framePath };
-  })
+  .inputValidator(
+    (input: { prompt: string; seconds?: string; size?: string; framePath?: string }) => {
+      const prompt = input?.prompt?.trim();
+      if (!prompt) throw new Error("Prompt is empty.");
+      const sizes = ["1280x720", "720x1280", "1920x1080", "1080x1920"];
+      const size = sizes.includes(input.size ?? "") ? (input.size ?? "1280x720") : "1280x720";
+      const hd = size === "1920x1080" || size === "1080x1920";
+      const seconds = hd
+        ? "8"
+        : ["4", "6", "8"].includes(input.seconds ?? "")
+          ? (input.seconds ?? "4")
+          : "4";
+      return { prompt: prompt.slice(0, 2000), seconds, size, framePath: input.framePath };
+    },
+  )
   .handler(async ({ data, context }) => {
     let image: { bytesBase64Encoded: string; mimeType: string } | undefined;
     if (data.framePath) {
@@ -103,7 +87,8 @@ export const startVideo = createServerFn({ method: "POST" })
       if (blob.size > 10 * 1024 * 1024) throw new Error("Starting image is too large.");
       const bytes = new Uint8Array(await blob.arrayBuffer());
       let binary = "";
-      for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+      for (let i = 0; i < bytes.length; i += 0x8000)
+        binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
       image = { bytesBase64Encoded: btoa(binary), mimeType: "image/jpeg" };
     }
     const portrait = data.size === "720x1280" || data.size === "1080x1920";
