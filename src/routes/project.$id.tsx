@@ -160,7 +160,9 @@ function ProjectPage() {
 
           <div className="mt-6 flex flex-wrap gap-3">
             {data.status === "completed" && data.url && <StitchClips key={data.id} clip={data} />}
-            {data.status === "completed" && data.url && <TrimClip key={`trim-${data.id}`} clip={data} />}
+            {data.status === "completed" && data.url && (
+              <TrimClip key={`trim-${data.id}`} clip={data} />
+            )}
             <button
               type="button"
               onClick={download}

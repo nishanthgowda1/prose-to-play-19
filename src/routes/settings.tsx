@@ -188,7 +188,9 @@ function SettingsPage() {
 
         <Card title="Notifications">
           <label className="flex items-center justify-between gap-4 text-foreground">
-            <span className="text-xs tracking-[0.2em] uppercase">Alert me when a render finishes</span>
+            <span className="text-xs tracking-[0.2em] uppercase">
+              Alert me when a render finishes
+            </span>
             <button
               type="button"
               role="switch"
@@ -203,7 +205,9 @@ function SettingsPage() {
               />
             </button>
           </label>
-          <p className="text-xs">Plays a sound and shows a device notification while Monolith is open in a tab.</p>
+          <p className="text-xs">
+            Plays a sound and shows a device notification while Monolith is open in a tab.
+          </p>
           <label className="flex items-center justify-between gap-4 text-foreground">
             <span className="text-xs tracking-[0.2em] uppercase">Product email updates</span>
             <button

@@ -148,7 +148,9 @@ export function TrimClip({ clip }: { clip: CloudClip }) {
               step={0.1}
               value={range.start}
               disabled={busy}
-              onChange={(e) => set(Math.min(Number(e.target.value), range.end - MIN_TRIM), range.end)}
+              onChange={(e) =>
+                set(Math.min(Number(e.target.value), range.end - MIN_TRIM), range.end)
+              }
               className="mt-2 w-full accent-[var(--primary)]"
             />
           </label>
@@ -161,7 +163,9 @@ export function TrimClip({ clip }: { clip: CloudClip }) {
               step={0.1}
               value={range.end}
               disabled={busy}
-              onChange={(e) => set(range.start, Math.max(Number(e.target.value), range.start + MIN_TRIM))}
+              onChange={(e) =>
+                set(range.start, Math.max(Number(e.target.value), range.start + MIN_TRIM))
+              }
               className="mt-2 w-full accent-[var(--primary)]"
             />
           </label>
