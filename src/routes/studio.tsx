@@ -6,7 +6,13 @@ import { ArrowRight, Check, Download, Loader2, Sparkles, Wand2 } from "lucide-re
 import { SiteFooter, SiteNav } from "@/components/SiteChrome";
 import { expandPrompt, pollVideo, startVideo } from "@/lib/video.functions";
 import { dataUrlToBlob, saveClip } from "@/lib/library";
-import { getCloudClip, saveCloudClip } from "@/lib/cloud-clips";
+import {
+  completeHistoryEntry,
+  createHistoryEntry,
+  failHistoryEntry,
+  getCloudClip,
+  saveCloudClip,
+} from "@/lib/cloud-clips";
 import { useAuth } from "@/lib/auth";
 import {
   consumeCredits,
@@ -107,6 +113,8 @@ function Studio() {
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   /** Credits held for the render in flight; given back if no clip arrives. */
   const reserved = useRef(0);
+  /** History row for the render in flight, so failures are visible too. */
+  const historyId = useRef<string | null>(null);
 
   const refundReserved = async () => {
     const amount = reserved.current;
@@ -198,20 +206,27 @@ function Studio() {
     const blob = dataUrlToBlob(dataUrl);
     try {
       if (user) {
-        const id = await saveCloudClip(user.id, {
-          idea: title,
-          prompt: usedPrompt,
-          style,
-          aspect,
-          seconds,
-          camera,
-          effect,
-          mood,
-          motion,
-          resolution,
-          blob,
-        });
-        setSavedId(id);
+        if (historyId.current) {
+          const id = historyId.current;
+          await completeHistoryEntry(id, blob);
+          setSavedId(id);
+        } else {
+          const id = await saveCloudClip(user.id, {
+            idea: title,
+            prompt: usedPrompt,
+            style,
+            aspect,
+            seconds,
+            camera,
+            effect,
+            mood,
+            motion,
+            resolution,
+            cost,
+            blob,
+          });
+          setSavedId(id);
+        }
       } else {
         await saveClip({
           id: crypto.randomUUID(),
@@ -242,6 +257,7 @@ function Studio() {
         if (res.status === "failed") {
           setError(`${res.message} Your credits have been returned.`);
           setPhase("idle");
+          if (historyId.current) void failHistoryEntry(historyId.current, res.message);
           void refundReserved();
           return;
         }
@@ -252,6 +268,7 @@ function Studio() {
       } catch (e) {
         setError(`${(e as Error).message} Your credits have been returned.`);
         setPhase("idle");
+        if (historyId.current) void failHistoryEntry(historyId.current, (e as Error).message);
         void refundReserved();
       }
     };
@@ -287,6 +304,26 @@ function Studio() {
       const job = await start({
         data: { prompt: base, seconds, size: renderSize(aspect, resolution) },
       });
+      historyId.current = null;
+      if (user) {
+        try {
+          historyId.current = await createHistoryEntry(user.id, {
+            idea: idea.trim() || base.slice(0, 80),
+            prompt: base,
+            style,
+            aspect,
+            seconds,
+            camera,
+            effect,
+            mood,
+            motion,
+            resolution,
+            cost,
+          });
+        } catch {
+          /* history is a convenience; the render still proceeds */
+        }
+      }
       watchJob(job.id, base);
     } catch (e) {
       setError(
@@ -624,6 +661,9 @@ function Studio() {
                       setPhase("idle");
                       if (reserved.current) {
                         setError("Render cancelled. Your credits have been returned.");
+                      }
+                      if (historyId.current) {
+                        void failHistoryEntry(historyId.current, "Render cancelled by user.");
                       }
                       void refundReserved();
                     }}
