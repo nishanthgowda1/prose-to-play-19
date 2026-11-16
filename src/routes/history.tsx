@@ -1,14 +1,22 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
-import { Download, Loader2 } from "lucide-react";
+import { zodValidator, fallback } from "@tanstack/zod-adapter";
+import { z } from "zod";
+import { ArrowDownWideNarrow, ArrowUpNarrowWide, Download, Loader2, Search } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { listCloudClips, type ClipStatus } from "@/lib/cloud-clips";
 import { styleLabel } from "@/lib/studio-constants";
 import { PageShell } from "@/components/PageShell";
 import { RequireAuth } from "@/components/RequireAuth";
 
+const historySearchSchema = z.object({
+  q: fallback(z.string(), "").default(""),
+  sort: fallback(z.string(), "newest").default("newest"),
+  status: fallback(z.string(), "all").default("all"),
+});
+
 export const Route = createFileRoute("/history")({
+  validateSearch: zodValidator(historySearchSchema),
   head: () => ({
     meta: [
       { title: "Generation history — every render, cost and status | Monolith" },
@@ -34,7 +42,6 @@ export const Route = createFileRoute("/history")({
 });
 
 const FILTERS = ["all", "completed", "processing", "failed"] as const;
-type Filter = (typeof FILTERS)[number];
 
 const statusClass = (status: ClipStatus) =>
   status === "completed"
@@ -45,16 +52,25 @@ const statusClass = (status: ClipStatus) =>
 
 function HistoryPage() {
   const { user } = useAuth();
-  const [filter, setFilter] = useState<Filter>("all");
+  const { q, sort, status } = Route.useSearch();
+  const navigate = useNavigate({ from: "/history" });
   const clips = useQuery({
     queryKey: ["cloud-clips", user?.id],
     enabled: Boolean(user),
     queryFn: listCloudClips,
   });
 
+  const query = q.trim().toLowerCase();
   const rows = clips.data ?? [];
-  const visible = filter === "all" ? rows : rows.filter((c) => c.status === filter);
+  const visible = rows
+    .filter((c) => status === "all" || c.status === status)
+    .filter(
+      (c) =>
+        !query || c.idea.toLowerCase().includes(query) || c.prompt.toLowerCase().includes(query),
+    )
+    .sort((a, b) => (sort === "oldest" ? a.createdAt - b.createdAt : b.createdAt - a.createdAt));
   const spent = rows.reduce((sum, c) => sum + (c.cost ?? 0), 0);
+  const newestFirst = sort !== "oldest";
 
   return (
     <PageShell
@@ -62,15 +78,49 @@ function HistoryPage() {
       title="Generation history"
       intro="Every render you have run — what it cost, whether it finished, and why it failed when it did not."
     >
-      <div className="flex flex-wrap items-center justify-between gap-4">
+      <div className="flex flex-wrap items-center gap-3">
+        <label className="flex min-w-56 flex-1 items-center gap-3 border border-border bg-background px-4 py-3 focus-within:border-primary">
+          <Search className="size-4 shrink-0 text-muted-foreground" />
+          <input
+            type="search"
+            value={q}
+            onChange={(e) =>
+              void navigate({ search: (prev) => ({ ...prev, q: e.target.value }), replace: true })
+            }
+            placeholder="Search ideas and prompts…"
+            className="w-full bg-transparent text-sm outline-none placeholder:text-muted-foreground/70"
+          />
+        </label>
+        <button
+          type="button"
+          onClick={() =>
+            void navigate({
+              search: (prev) => ({ ...prev, sort: newestFirst ? "oldest" : "newest" }),
+              replace: true,
+            })
+          }
+          className="inline-flex items-center gap-2 border border-border px-4 py-3 text-[11px] font-bold tracking-[0.2em] uppercase transition-colors hover:border-foreground"
+        >
+          {newestFirst ? (
+            <ArrowDownWideNarrow className="size-4" />
+          ) : (
+            <ArrowUpNarrowWide className="size-4" />
+          )}
+          {newestFirst ? "Newest first" : "Oldest first"}
+        </button>
+      </div>
+
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-4">
         <div className="flex flex-wrap gap-2">
           {FILTERS.map((f) => (
             <button
               key={f}
               type="button"
-              onClick={() => setFilter(f)}
+              onClick={() =>
+                void navigate({ search: (prev) => ({ ...prev, status: f }), replace: true })
+              }
               className={`border px-4 py-2 text-[11px] tracking-[0.2em] uppercase transition-colors ${
-                filter === f
+                status === f
                   ? "border-primary bg-primary text-primary-foreground"
                   : "border-border text-muted-foreground hover:border-foreground hover:text-foreground"
               }`}
@@ -80,7 +130,7 @@ function HistoryPage() {
           ))}
         </div>
         <p className="text-[11px] tracking-[0.2em] text-muted-foreground uppercase">
-          {rows.length} renders · {spent} credits spent
+          {visible.length} of {rows.length} renders · {spent} credits spent
         </p>
       </div>
 
@@ -95,17 +145,34 @@ function HistoryPage() {
       ) : visible.length === 0 ? (
         <div className="mt-10 border border-border p-10 text-center">
           <p className="text-lg font-black tracking-tight uppercase">
-            {rows.length === 0 ? "No renders yet." : `No ${filter} renders.`}
+            {rows.length === 0 ? "No renders yet." : "Nothing matches."}
           </p>
           <p className="mt-3 text-sm text-muted-foreground">
-            Every render you start — finished or not — shows up here.
+            {rows.length === 0
+              ? "Every render you start — finished or not — shows up here."
+              : "Try a different search term or filter."}
           </p>
-          <Link
-            to="/studio"
-            className="mt-8 inline-block bg-primary px-8 py-4 text-xs font-bold tracking-[0.22em] text-primary-foreground uppercase"
-          >
-            Open the studio →
-          </Link>
+          {rows.length === 0 ? (
+            <Link
+              to="/studio"
+              className="mt-8 inline-block bg-primary px-8 py-4 text-xs font-bold tracking-[0.22em] text-primary-foreground uppercase"
+            >
+              Open the studio →
+            </Link>
+          ) : (
+            <button
+              type="button"
+              onClick={() =>
+                void navigate({
+                  search: { q: "", sort: "newest", status: "all" },
+                  replace: true,
+                })
+              }
+              className="mt-8 inline-block border border-border px-8 py-4 text-xs font-bold tracking-[0.22em] uppercase hover:border-foreground"
+            >
+              Clear search
+            </button>
+          )}
         </div>
       ) : (
         <div className="mt-10 space-y-px bg-border">
