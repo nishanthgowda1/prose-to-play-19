@@ -26,6 +26,7 @@ import { Route as PricingRouteImport } from './routes/pricing'
 import { Route as ProfileRouteImport } from './routes/profile'
 import { Route as RegisterRouteImport } from './routes/register'
 import { Route as SettingsRouteImport } from './routes/settings'
+import { Route as StoryboardRouteImport } from './routes/storyboard'
 import { Route as StudioRouteImport } from './routes/studio'
 import { Route as SubscriptionRouteImport } from './routes/subscription'
 import { Route as ProjectIdRouteImport } from './routes/project.$id'
@@ -115,6 +116,11 @@ const SettingsRoute = SettingsRouteImport.update({
   path: '/settings',
   getParentRoute: () => rootRouteImport,
 } as any)
+const StoryboardRoute = StoryboardRouteImport.update({
+  id: '/storyboard',
+  path: '/storyboard',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const StudioRoute = StudioRouteImport.update({
   id: '/studio',
   path: '/studio',
@@ -149,6 +155,7 @@ export interface FileRoutesByFullPath {
   '/profile': typeof ProfileRoute
   '/register': typeof RegisterRoute
   '/settings': typeof SettingsRoute
+  '/storyboard': typeof StoryboardRoute
   '/studio': typeof StudioRoute
   '/subscription': typeof SubscriptionRoute
   '/project/$id': typeof ProjectIdRoute
@@ -171,6 +178,7 @@ export interface FileRoutesByTo {
   '/profile': typeof ProfileRoute
   '/register': typeof RegisterRoute
   '/settings': typeof SettingsRoute
+  '/storyboard': typeof StoryboardRoute
   '/studio': typeof StudioRoute
   '/subscription': typeof SubscriptionRoute
   '/project/$id': typeof ProjectIdRoute
@@ -194,6 +202,7 @@ export interface FileRoutesById {
   '/profile': typeof ProfileRoute
   '/register': typeof RegisterRoute
   '/settings': typeof SettingsRoute
+  '/storyboard': typeof StoryboardRoute
   '/studio': typeof StudioRoute
   '/subscription': typeof SubscriptionRoute
   '/project/$id': typeof ProjectIdRoute
@@ -218,6 +227,7 @@ export interface FileRouteTypes {
     | '/profile'
     | '/register'
     | '/settings'
+    | '/storyboard'
     | '/studio'
     | '/subscription'
     | '/project/$id'
@@ -240,6 +250,7 @@ export interface FileRouteTypes {
     | '/profile'
     | '/register'
     | '/settings'
+    | '/storyboard'
     | '/studio'
     | '/subscription'
     | '/project/$id'
@@ -262,6 +273,7 @@ export interface FileRouteTypes {
     | '/profile'
     | '/register'
     | '/settings'
+    | '/storyboard'
     | '/studio'
     | '/subscription'
     | '/project/$id'
@@ -285,6 +297,7 @@ export interface RootRouteChildren {
   ProfileRoute: typeof ProfileRoute
   RegisterRoute: typeof RegisterRoute
   SettingsRoute: typeof SettingsRoute
+  StoryboardRoute: typeof StoryboardRoute
   StudioRoute: typeof StudioRoute
   SubscriptionRoute: typeof SubscriptionRoute
   ProjectIdRoute: typeof ProjectIdRoute
@@ -411,6 +424,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SettingsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/storyboard': {
+      id: '/storyboard'
+      path: '/storyboard'
+      fullPath: '/storyboard'
+      preLoaderRoute: typeof StoryboardRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/studio': {
       id: '/studio'
       path: '/studio'
@@ -453,6 +473,7 @@ const rootRouteChildren: RootRouteChildren = {
   ProfileRoute: ProfileRoute,
   RegisterRoute: RegisterRoute,
   SettingsRoute: SettingsRoute,
+  StoryboardRoute: StoryboardRoute,
   StudioRoute: StudioRoute,
   SubscriptionRoute: SubscriptionRoute,
   ProjectIdRoute: ProjectIdRoute,
