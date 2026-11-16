@@ -2,7 +2,8 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { zodValidator, fallback } from "@tanstack/zod-adapter";
 import { z } from "zod";
-import { ArrowDownWideNarrow, ArrowUpNarrowWide, Download, Loader2, Search } from "lucide-react";
+import { ArrowDownWideNarrow, ArrowUpNarrowWide, Loader2, Search } from "lucide-react";
+import { SavedVideoDownload } from "@/components/SavedVideoDownload";
 import { useAuth } from "@/lib/auth";
 import { listCloudClips, type ClipStatus } from "@/lib/cloud-clips";
 import { styleLabel } from "@/lib/studio-constants";
@@ -211,15 +212,7 @@ function HistoryPage() {
                 </div>
 
                 <div className="flex shrink-0 flex-wrap gap-2">
-                  {clip.status === "completed" && clip.url && (
-                    <a
-                      href={clip.url}
-                      download={`monolith-${clip.id}.mp4`}
-                      className="inline-flex items-center gap-2 border border-border px-4 py-2.5 text-[11px] font-bold tracking-[0.2em] uppercase transition-colors hover:border-foreground"
-                    >
-                      <Download className="size-3.5" /> MP4
-                    </a>
-                  )}
+                  {clip.status === "completed" && clip.url && <SavedVideoDownload id={clip.id} />}
                   {clip.status === "completed" && (
                     <Link
                       to="/project/$id"
