@@ -1,4 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
+import { generateVideo, getVideo, downloadVideo } from "@lovable.dev/ai-gateway";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { validateFramePath } from "./animation-input";
 
 const GATEWAY = "https://ai.gateway.lovable.dev/v1";
 
@@ -81,29 +84,40 @@ export const expandPrompt = createServerFn({ method: "POST" })
 
 /** Start a short, cheap video generation job. */
 export const startVideo = createServerFn({ method: "POST" })
-  .inputValidator((input: { prompt: string; seconds?: string; size?: string }) => {
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: { prompt: string; seconds?: string; size?: string; framePath?: string }) => {
     const prompt = input?.prompt?.trim();
     if (!prompt) throw new Error("Prompt is empty.");
     const sizes = ["1280x720", "720x1280", "1920x1080", "1080x1920"];
-    const size = sizes.includes(input.size ?? "") ? input.size! : "1280x720";
+    const size = sizes.includes(input.size ?? "") ? (input.size ?? "1280x720") : "1280x720";
     const hd = size === "1920x1080" || size === "1080x1920";
-    const seconds = hd ? "8" : ["4", "6", "8"].includes(input.seconds ?? "") ? input.seconds! : "4";
-    return { prompt: prompt.slice(0, 2000), seconds, size };
+    const seconds = hd ? "8" : ["4", "6", "8"].includes(input.seconds ?? "") ? (input.seconds ?? "4") : "4";
+    return { prompt: prompt.slice(0, 2000), seconds, size, framePath: input.framePath };
   })
-  .handler(async ({ data }) => {
-    const key = requireKey();
-    const res = await fetch(`${GATEWAY}/videos`, {
-      method: "POST",
-      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        model: "google/veo-3.1-lite",
-        prompt: data.prompt,
-        seconds: data.seconds,
-        size: data.size,
-      }),
+  .handler(async ({ data, context }) => {
+    let image: { bytesBase64Encoded: string; mimeType: string } | undefined;
+    if (data.framePath) {
+      const path = validateFramePath(data.framePath, context.userId);
+      const { data: blob, error } = await context.supabase.storage.from("clips").download(path);
+      if (error || !blob) throw new Error("Starting image unavailable. Upload it again.");
+      if (blob.size > 10 * 1024 * 1024) throw new Error("Starting image is too large.");
+      const bytes = new Uint8Array(await blob.arrayBuffer());
+      let binary = "";
+      for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+      image = { bytesBase64Encoded: btoa(binary), mimeType: "image/jpeg" };
+    }
+    const portrait = data.size === "720x1280" || data.size === "1080x1920";
+    const hd = data.size === "1920x1080" || data.size === "1080x1920";
+    const job = await generateVideo({
+      model: "google/veo-3.1-lite",
+      instances: [{ prompt: data.prompt, ...(image ? { image } : {}) }],
+      parameters: {
+        durationSeconds: Number(data.seconds),
+        resolution: hd ? "1080p" : "720p",
+        sampleCount: 1,
+        aspectRatio: portrait ? "9:16" : "16:9",
+      },
     });
-    if (!res.ok) throw await gatewayError(res);
-    const job = (await res.json()) as { id: string; status: string };
     return { id: job.id, status: job.status };
   });
 
@@ -120,12 +134,7 @@ export const pollVideo = createServerFn({ method: "POST" })
     return { id };
   })
   .handler(async ({ data }): Promise<VideoPoll> => {
-    const key = requireKey();
-    const res = await fetch(`${GATEWAY}/videos/${data.id}`, {
-      headers: { Authorization: `Bearer ${key}` },
-    });
-    if (!res.ok) throw await gatewayError(res);
-    const job = (await res.json()) as {
+    const job = (await getVideo(data.id)) as {
       status: string;
       progress?: number;
       error?: { code?: string; message?: string };
@@ -143,11 +152,8 @@ export const pollVideo = createServerFn({ method: "POST" })
       return { status: "in_progress", progress: job.progress ?? 0 };
     }
 
-    const contentRes = await fetch(`${GATEWAY}/videos/${data.id}/content`, {
-      headers: { Authorization: `Bearer ${key}` },
-    });
-    if (!contentRes.ok) throw await gatewayError(contentRes);
-    const bytes = new Uint8Array(await contentRes.arrayBuffer());
+    const content = await downloadVideo(data.id);
+    const bytes = new Uint8Array(await (await content.blob()).arrayBuffer());
     let binary = "";
     const chunk = 0x8000;
     for (let i = 0; i < bytes.length; i += chunk) {
