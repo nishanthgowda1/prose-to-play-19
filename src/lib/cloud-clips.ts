@@ -20,6 +20,8 @@ export type CloudClip = {
   resolution: string | null;
   status: ClipStatus;
   favorite: boolean;
+  cost: number | null;
+  errorMessage: string | null;
   createdAt: number;
   storagePath: string;
   url: string | null;
@@ -39,6 +41,8 @@ type Row = {
   resolution: string | null;
   status: string | null;
   favorite: boolean;
+  cost: number | null;
+  error_message: string | null;
   created_at: string;
   storage_path: string;
 };
@@ -55,6 +59,7 @@ export type NewCloudClip = {
   motion?: string | undefined;
   resolution?: string | undefined;
   favorite?: boolean | undefined;
+  cost?: number | undefined;
   blob: Blob;
   createdAt?: number | undefined;
 };
@@ -74,6 +79,8 @@ function toClip(r: Row, url: string | null): CloudClip {
     resolution: r.resolution,
     status: (r.status as ClipStatus) ?? "completed",
     favorite: r.favorite,
+    cost: r.cost,
+    errorMessage: r.error_message,
     createdAt: new Date(r.created_at).getTime(),
     storagePath: r.storage_path,
     url,
@@ -133,6 +140,7 @@ export async function saveCloudClip(userId: string, clip: NewCloudClip): Promise
       resolution: clip.resolution ?? null,
       status: "completed",
       favorite: clip.favorite ?? false,
+      cost: clip.cost ?? null,
       storage_path: path,
       ...(clip.createdAt ? { created_at: new Date(clip.createdAt).toISOString() } : {}),
     })
@@ -143,6 +151,80 @@ export async function saveCloudClip(userId: string, clip: NewCloudClip): Promise
     throw error;
   }
   return data.id as string;
+}
+
+export type NewHistoryEntry = {
+  idea: string;
+  prompt: string;
+  style?: string | undefined;
+  aspect?: string | undefined;
+  seconds?: string | undefined;
+  camera?: string | undefined;
+  effect?: string | undefined;
+  mood?: string | undefined;
+  motion?: string | undefined;
+  resolution?: string | undefined;
+  cost?: number | undefined;
+};
+
+/** Records a render the moment it starts, so failures show up in the history too. */
+export async function createHistoryEntry(userId: string, entry: NewHistoryEntry): Promise<string> {
+  const { data, error } = await supabase
+    .from("clips")
+    .insert({
+      user_id: userId,
+      idea: entry.idea,
+      prompt: entry.prompt,
+      style: entry.style ?? null,
+      aspect: entry.aspect ?? null,
+      seconds: entry.seconds ?? null,
+      camera: entry.camera ?? null,
+      effect: entry.effect ?? null,
+      mood: entry.mood ?? null,
+      motion: entry.motion ?? null,
+      resolution: entry.resolution ?? null,
+      status: "processing",
+      cost: entry.cost ?? null,
+      storage_path: "",
+    })
+    .select("id")
+    .single();
+  if (error) throw error;
+  return data.id as string;
+}
+
+/** Attaches the finished video to an existing history row. */
+export async function completeHistoryEntry(id: string, blob: Blob): Promise<void> {
+  const { data: row, error: readError } = await supabase
+    .from("clips")
+    .select("user_id")
+    .eq("id", id)
+    .single();
+  if (readError) throw readError;
+
+  const path = `${row.user_id}/${crypto.randomUUID()}.mp4`;
+  const upload = await supabase.storage
+    .from("clips")
+    .upload(path, blob, { contentType: "video/mp4" });
+  if (upload.error) throw upload.error;
+
+  const { error } = await supabase
+    .from("clips")
+    .update({ status: "completed", storage_path: path, error_message: null })
+    .eq("id", id);
+  if (error) {
+    await supabase.storage.from("clips").remove([path]);
+    throw error;
+  }
+}
+
+/** Marks a history row as failed with the reason. */
+export async function failHistoryEntry(id: string, message: string): Promise<void> {
+  const { error } = await supabase
+    .from("clips")
+    .update({ status: "failed", error_message: message })
+    .eq("id", id);
+  if (error) throw error;
 }
 
 export async function setCloudFavorite(id: string, favorite: boolean): Promise<void> {

@@ -8,6 +8,13 @@
       "when": 1790138962830,
       "tag": "0000_add_refund_credits",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1794804727006,
+      "tag": "0001_migration",
+      "breakpoints": true
     }
   ]
 }

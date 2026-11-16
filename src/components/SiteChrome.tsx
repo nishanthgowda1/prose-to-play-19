@@ -24,6 +24,7 @@ const AUTHED_LINKS = [
   { to: "/dashboard", label: "Dashboard" },
   { to: "/studio", label: "Studio" },
   { to: "/gallery", label: "Vault" },
+  { to: "/history", label: "History" },
   { to: "/settings", label: "Settings" },
 ] as const;
 
@@ -212,6 +213,7 @@ export function SiteNav() {
 const FOOTER_PRODUCT = [
   { to: "/studio", label: "Studio" },
   { to: "/gallery", label: "Vault" },
+  { to: "/history", label: "History" },
   { to: "/features", label: "Features" },
   { to: "/pricing", label: "Pricing" },
 ] as const;
