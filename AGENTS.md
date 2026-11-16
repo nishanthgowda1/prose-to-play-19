@@ -10,3 +10,7 @@
 > the editor, so keep the branch in a working state.
 
 <!-- LOVABLE:END -->
+
+- Starting frames use temporary JPEGs in the existing private clips bucket under each user's frames prefix; server validation and RLS prevent cross-account access.
+- Clip continuation uses the final frame as an image-to-video input and saves the next segment separately, preserving the low-cost video model and the original clip.
+- Video submissions and downloads use the AI Gateway SDK; keep generated model declarations and server-only inference boundaries.

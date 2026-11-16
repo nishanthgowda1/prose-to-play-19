@@ -2,7 +2,24 @@ import { createFileRoute, Link, useSearch } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
-import { ArrowRight, Check, Download, Loader2, Sparkles, Wand2 } from "lucide-react";
+import {
+  ArrowRight,
+  Check,
+  Download,
+  Loader2,
+  Sparkles,
+  Wand2,
+  ImagePlus,
+  X,
+  Film,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import {
+  prepareImage,
+  finalFrame,
+  uploadStartingFrame,
+  removeStartingFrame,
+} from "@/lib/starting-frame";
 import { SiteFooter, SiteNav } from "@/components/SiteChrome";
 import { expandPrompt, pollVideo, startVideo } from "@/lib/video.functions";
 import { dataUrlToBlob, saveClip } from "@/lib/library";
@@ -43,8 +60,10 @@ import {
 } from "@/lib/studio-constants";
 
 export const Route = createFileRoute("/studio")({
-  validateSearch: (search: Record<string, unknown>): { from?: string } =>
-    typeof search["from"] === "string" ? { from: search["from"] as string } : {},
+  validateSearch: (search: Record<string, unknown>): { from?: string; continue?: string } => ({
+    ...(typeof search["from"] === "string" ? { from: search["from"] } : {}),
+    ...(typeof search["continue"] === "string" ? { continue: search["continue"] } : {}),
+  }),
   head: () => ({
     meta: [
       { title: "Studio — Render a clip from a sentence | Monolith" },
@@ -88,10 +107,16 @@ function Studio() {
   const start = useServerFn(startVideo);
   const poll = useServerFn(pollVideo);
   const { user } = useAuth();
-  const { from } = useSearch({ from: "/studio" });
+  const { from, continue: continueId } = useSearch({ from: "/studio" });
+  const sourceId = continueId ?? from;
   const { data: profile } = useProfile(user?.id);
   const invalidateProfile = useInvalidateProfile();
 
+  const [frame, setFrame] = useState<Blob | null>(null);
+  const [framePreview, setFramePreview] = useState<string | null>(null);
+  const [frameBusy, setFrameBusy] = useState(false);
+  const [continuing, setContinuing] = useState(false);
+  const fileInput = useRef<HTMLInputElement | null>(null);
   const [idea, setIdea] = useState("");
   const [prompt, setPrompt] = useState("");
   const [style, setStyle] = useState<StyleId>("anime");
@@ -134,16 +159,16 @@ function Studio() {
 
   // Re-open an existing render for editing / regeneration.
   const source = useQuery({
-    queryKey: ["cloud-clip", from],
-    enabled: Boolean(from && user),
-    queryFn: () => getCloudClip(from!),
+    queryKey: ["cloud-clip", sourceId],
+    enabled: Boolean(sourceId && user),
+    queryFn: () => (sourceId ? getCloudClip(sourceId) : Promise.resolve(null)),
   });
 
   useEffect(() => {
     const clip = source.data;
     if (!clip) return;
-    setIdea(clip.idea);
-    setPrompt(clip.prompt);
+    setIdea(continueId ? "" : clip.idea);
+    setPrompt(continueId ? "" : clip.prompt);
     if (clip.style) setStyle(clip.style as StyleId);
     if (clip.camera) setCamera(clip.camera);
     if (clip.effect) setEffect(clip.effect);
@@ -152,7 +177,79 @@ function Studio() {
     if (clip.aspect) setAspect(clip.aspect as Aspect);
     if (clip.seconds) setSeconds(clip.seconds as Duration);
     if (clip.resolution) setResolution(clip.resolution as Resolution);
-  }, [source.data]);
+  }, [source.data, continueId]);
+
+  useEffect(() => {
+    if (!frame) {
+      setFramePreview(null);
+      return;
+    }
+    const url = URL.createObjectURL(frame);
+    setFramePreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [frame]);
+
+  useEffect(() => {
+    if (!continueId || !source.data) return;
+    let active = true;
+    const clip = source.data;
+    if (clip.status !== "completed" || !clip.url) {
+      setError("Only a finished, playable clip can be continued.");
+      return;
+    }
+    setFrameBusy(true);
+    finalFrame(clip.url)
+      .then((blob) => {
+        if (active) {
+          setFrame(blob);
+          setContinuing(true);
+          setSeconds("4");
+          setResolution("720p");
+        }
+      })
+      .catch((e: Error) => {
+        if (active) setError(e.message);
+      })
+      .finally(() => {
+        if (active) setFrameBusy(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [continueId, source.data]);
+
+  const pickImage = async (file: File) => {
+    setFrameBusy(true);
+    setError(null);
+    try {
+      setFrame(await prepareImage(file));
+      setContinuing(false);
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setFrameBusy(false);
+    }
+  };
+
+  const continueClip = async () => {
+    if (!videoUrl) return;
+    setFrameBusy(true);
+    setError(null);
+    try {
+      setFrame(await finalFrame(videoUrl));
+      setContinuing(true);
+      setIdea("");
+      setPrompt("");
+      setPhase("idle");
+      setSeconds("4");
+      setResolution("720p");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setFrameBusy(false);
+    }
+  };
 
   // Veo only renders 1080p at 8 seconds.
   useEffect(() => {
@@ -276,8 +373,19 @@ function Studio() {
   };
 
   const generate = async () => {
-    const base = prompt.trim() || idea.trim();
-    if (!base) {
+    const written = prompt.trim() || idea.trim();
+    const base = continuing
+      ? `Continue the scene from this exact final frame, preserving the characters, art style and environment. Next action: ${written}`
+      : written;
+    if (!user) {
+      setError("Sign in to render an animation.");
+      return;
+    }
+    if (continueId && !frame) {
+      setError("Wait for the final frame or choose a starting image.");
+      return;
+    }
+    if (!written) {
       setError("Describe a scene first.");
       return;
     }
@@ -288,13 +396,17 @@ function Studio() {
     setProgress(0);
 
     reserved.current = 0;
+    historyId.current = null;
+    let framePath: string | undefined;
     try {
+      if (frame) framePath = await uploadStartingFrame(user.id, frame);
       if (user) {
         await consumeCredits(cost);
         reserved.current = cost;
         await invalidateProfile(user.id);
       }
     } catch (e) {
+      if (framePath) void removeStartingFrame(framePath);
       setError((e as Error).message);
       return;
     }
@@ -302,7 +414,12 @@ function Studio() {
     setPhase("rendering");
     try {
       const job = await start({
-        data: { prompt: base, seconds, size: renderSize(aspect, resolution) },
+        data: {
+          prompt: base,
+          seconds,
+          size: renderSize(aspect, resolution),
+          ...(framePath ? { framePath } : {}),
+        },
       });
       historyId.current = null;
       if (user) {
@@ -333,11 +450,13 @@ function Studio() {
       );
       setPhase("idle");
       void refundReserved();
+    } finally {
+      if (framePath) void removeStartingFrame(framePath);
     }
   };
 
-  const busy = phase === "prompting" || phase === "rendering";
-  const stage = STAGES[Math.min(STAGES.length - 1, Math.floor(progress / 20))]!;
+  const busy = phase === "prompting" || phase === "rendering" || frameBusy;
+  const stage = STAGES[Math.min(STAGES.length - 1, Math.floor(progress / 20))] ?? STAGES[0];
 
   return (
     <div className="min-h-screen bg-void text-foreground">
@@ -382,6 +501,62 @@ function Studio() {
                   {ex}
                 </button>
               ))}
+            </div>
+
+            <div className="mt-8 border-t border-border pt-6">
+              <p className="text-[11px] tracking-[0.3em] text-muted-foreground uppercase">
+                {continuing ? "Continue clip — final frame" : "Starting image"}
+              </p>
+              <input
+                ref={fileInput}
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                className="hidden"
+                aria-label="Starting image upload"
+                onChange={(event) => {
+                  const file = event.target.files?.[0];
+                  if (file) void pickImage(file);
+                  event.target.value = "";
+                }}
+              />
+              {framePreview && (
+                <img
+                  src={framePreview}
+                  alt={continuing ? "Final frame of the original clip" : "Selected starting image"}
+                  className="mt-3 aspect-video w-full max-w-sm border border-border object-contain"
+                />
+              )}
+              <div className="mt-3 flex flex-wrap gap-2">
+                <Button
+                  variant="outline"
+                  className="rounded-none"
+                  disabled={busy || !user}
+                  onClick={() => fileInput.current?.click()}
+                >
+                  {frameBusy ? <Loader2 className="animate-spin" /> : <ImagePlus />}{" "}
+                  {frame ? "Replace image" : "Upload image"}
+                </Button>
+                {frame && (
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    aria-label="Remove starting image"
+                    title="Remove starting image"
+                    disabled={busy}
+                    onClick={() => {
+                      setFrame(null);
+                      setContinuing(false);
+                    }}
+                  >
+                    <X />
+                  </Button>
+                )}
+              </div>
+              {!user && (
+                <Link to="/login" className="mt-3 block text-xs text-muted-foreground underline">
+                  Sign in to upload an image
+                </Link>
+              )}
             </div>
 
             {/* Art direction */}
@@ -577,7 +752,11 @@ function Studio() {
                 ) : (
                   <Sparkles className="size-4" />
                 )}
-                Render scene →
+                {continuing
+                  ? "Render next segment →"
+                  : frame
+                    ? "Animate image →"
+                    : "Render scene →"}
               </button>
               <span className="text-[11px] tracking-[0.2em] text-muted-foreground uppercase">
                 {cost} credits{credits !== null ? ` · ${credits} left` : ""}
@@ -595,7 +774,7 @@ function Studio() {
 
             {!user && (
               <p className="mt-6 text-xs text-muted-foreground">
-                You are rendering anonymously — clips stay in this browser only.{" "}
+                Sign in to render and save your clips across devices.{" "}
                 <Link to="/register" className="text-foreground underline">
                   Create an account
                 </Link>{" "}
@@ -698,6 +877,14 @@ function Studio() {
                   )}
                 </p>
                 <div className="flex flex-wrap gap-3">
+                  <Button
+                    variant="outline"
+                    className="rounded-none"
+                    disabled={busy}
+                    onClick={() => void continueClip()}
+                  >
+                    <Film /> Continue clip
+                  </Button>
                   <a
                     href={videoUrl}
                     download="monolith-clip.mp4"
