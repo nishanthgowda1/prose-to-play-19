@@ -15,3 +15,4 @@
 - Clip continuation uses the final frame as an image-to-video input and saves the next segment separately, preserving the low-cost video model and the original clip.
 - Video submissions and downloads use the AI Gateway SDK; keep generated model declarations and server-only inference boundaries.
 - Assemble saved clip exports in the browser using dynamically imported Mediabunny and freshly authorized clip links; remux compatible packets and normalize differing video configurations locally to avoid inference charges and preserve original clips.
+- Save stitched exports through the existing private completed-clip flow with ordered segment prompts and zero credit cost; reuse account history rather than a separate export store.

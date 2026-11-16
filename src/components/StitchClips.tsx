@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
 import { ArrowDown, ArrowUp, Download, Film, Loader2, Plus, X } from "lucide-react";
-import { listCloudClips, getCloudClip, type CloudClip } from "@/lib/cloud-clips";
+import { listCloudClips, getCloudClip, saveCloudClip, type CloudClip } from "@/lib/cloud-clips";
+import { stitchedMetadata } from "@/lib/stitched-metadata";
 import { useAuth } from "@/lib/auth";
 import { deliverVideo, stitchVideos } from "@/lib/stitch-video";
 import { Button } from "@/components/ui/button";
@@ -15,6 +17,10 @@ import {
 
 export function StitchClips({ clip }: { clip: CloudClip }) {
   const { user } = useAuth();
+  const queryClient = useQueryClient();
+  const [savedId, setSavedId] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const pendingSave = useRef<{ blob: Blob; clips: CloudClip[] } | null>(null);
   const [open, setOpen] = useState(false);
   const [selected, setSelected] = useState<string[]>([clip.id]);
   const [busy, setBusy] = useState(false);
@@ -49,6 +55,8 @@ export function StitchClips({ clip }: { clip: CloudClip }) {
     setSelected(ids);
     setResult(null);
     setError(null);
+    setSavedId(null);
+    pendingSave.current = null;
   };
   const move = (index: number, direction: number) => {
     const ids = [...selected];
@@ -58,13 +66,33 @@ export function StitchClips({ clip }: { clip: CloudClip }) {
     ids.splice(index + direction, 0, id);
     change(ids);
   };
+  const saveResult = async (blob: Blob, sourceClips: CloudClip[]) => {
+    if (!user) throw new Error("Sign in again to save this video.");
+    setSaving(true);
+    try {
+      const { Input, BlobSource, ALL_FORMATS } = await import("mediabunny");
+      const input = new Input({ source: new BlobSource(blob), formats: ALL_FORMATS });
+      let seconds: number;
+      try { seconds = await input.computeDuration(); } finally { input.dispose(); }
+      const id = await saveCloudClip(user.id, { ...stitchedMetadata(sourceClips, seconds), blob });
+      pendingSave.current = null;
+      if (active.current) setSavedId(id);
+      await queryClient.invalidateQueries({ queryKey: ["cloud-clips", user.id] });
+    } catch (e) {
+      if (active.current) setError(`Video ready, but not saved to history. ${e instanceof Error ? e.message : "Please try again."}`);
+    } finally {
+      if (active.current) setSaving(false);
+    }
+  };
   const stitch = async () => {
     setBusy(true);
     setProgress(0);
     setError(null);
     setResult(null);
+    setSavedId(null);
     try {
       const blobs: Blob[] = [];
+      const sourceClips: CloudClip[] = [];
       for (const id of selected) {
         // Refresh signed links and re-check ownership/status before exporting.
         const item = await getCloudClip(id);
@@ -73,11 +101,14 @@ export function StitchClips({ clip }: { clip: CloudClip }) {
         const response = await fetch(item.url);
         if (!response.ok) throw new Error("Could not load a clip. Please try again.");
         blobs.push(await response.blob());
+        sourceClips.push(item);
       }
       const blob = await stitchVideos(blobs, (value) => {
         if (active.current) setProgress(value);
       });
       if (active.current) setResult(blob);
+      pendingSave.current = { blob, clips: sourceClips };
+      await saveResult(blob, sourceClips);
     } catch (e) {
       if (active.current)
         setError(e instanceof Error ? e.message : "Could not stitch the selected clips.");
@@ -186,8 +217,8 @@ export function StitchClips({ clip }: { clip: CloudClip }) {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <span className="text-xs text-muted-foreground" role="status">
             {busy
-              ? `Stitching… ${progress}%`
-              : `${selected.length} clips${result ? " · MP4 ready" : ""}`}
+              ? saving ? "Saving to history…" : `Stitching… ${progress}%`
+              : `${selected.length} clips${savedId ? " · Saved to history" : result ? " · MP4 ready" : ""}`}
           </span>
           {result ? (
             <Button onClick={() => void deliverVideo(result, "monolith-stitched.mp4")}>
@@ -199,6 +230,11 @@ export function StitchClips({ clip }: { clip: CloudClip }) {
             </Button>
           )}
         </div>
+        {savedId && <Button asChild variant="link" className="justify-start px-0"><Link to="/history" search={{ q: "", sort: "newest", status: "all" }}>View in history →</Link></Button>}
+        {result && !savedId && !busy && <Button variant="outline" disabled={saving} onClick={() => {
+          const pending = pendingSave.current;
+          if (pending) { setError(null); void saveResult(pending.blob, pending.clips); }
+        }}>Retry saving</Button>}
       </DialogContent>
     </Dialog>
   );
