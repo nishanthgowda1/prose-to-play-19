@@ -66,9 +66,7 @@ function HistoryPage() {
     .filter((c) => status === "all" || c.status === status)
     .filter(
       (c) =>
-        !query ||
-        c.idea.toLowerCase().includes(query) ||
-        c.prompt.toLowerCase().includes(query),
+        !query || c.idea.toLowerCase().includes(query) || c.prompt.toLowerCase().includes(query),
     )
     .sort((a, b) => (sort === "oldest" ? a.createdAt - b.createdAt : b.createdAt - a.createdAt));
   const spent = rows.reduce((sum, c) => sum + (c.cost ?? 0), 0);
