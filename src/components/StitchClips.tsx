@@ -97,7 +97,7 @@ export function StitchClips({ clip }: { clip: CloudClip }) {
           <Film /> Stitch clips
         </Button>
       </DialogTrigger>
-      <DialogContent className="max-h-[90dvh] w-[calc(100%-2rem)] max-w-2xl overflow-y-auto rounded-none">
+      <DialogContent className="max-h-[90dvh] w-[calc(100%-2rem)] max-w-2xl grid-cols-[minmax(0,1fr)] overflow-x-hidden overflow-y-auto rounded-none">
         <DialogTitle className="pr-6 uppercase">Stitch clips</DialogTitle>
         <DialogDescription>Combined MP4 · No generation credits</DialogDescription>
         <ol className="divide-y divide-border border-y border-border">

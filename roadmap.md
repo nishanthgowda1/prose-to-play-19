@@ -4,5 +4,5 @@
 - [x] Verify signed-in uploads, continuation, history, and mobile layout.
 
 # Combined video
-- [ ] Add ordered clip selection and a single MP4 export on project pages.
-- [ ] Verify joining, playback, downloads, and mobile layout with saved clips.
+- [x] Add ordered clip selection and a single MP4 export on project pages.
+- [x] Verify joining, playback, downloads, and mobile layout with saved clips.
