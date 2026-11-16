@@ -1,6 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { alertsEnabled, setAlertsEnabled } from "@/lib/notify";
 import { Loader2 } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { listCloudClips, clearCloudClips } from "@/lib/cloud-clips";
@@ -104,6 +105,8 @@ function SettingsPage() {
 
   const [reducedMotion, setReducedMotion] = useState(false);
   const [emailUpdates, setEmailUpdates] = useState(true);
+  const [alerts, setAlerts] = useState(true);
+  useEffect(() => setAlerts(alertsEnabled()), []);
   const [confirmWipe, setConfirmWipe] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -184,6 +187,27 @@ function SettingsPage() {
         </Card>
 
         <Card title="Notifications">
+          <label className="flex items-center justify-between gap-4 text-foreground">
+            <span className="text-xs tracking-[0.2em] uppercase">
+              Alert me when a render finishes
+            </span>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={alerts}
+              onClick={() => void setAlertsEnabled(!alerts).then(setAlerts)}
+              className={toggle(alerts)}
+            >
+              <span
+                className={`absolute top-0.5 size-4 bg-foreground transition-all ${
+                  alerts ? "left-6" : "left-0.5"
+                }`}
+              />
+            </button>
+          </label>
+          <p className="text-xs">
+            Plays a sound and shows a device notification while Monolith is open in a tab.
+          </p>
           <label className="flex items-center justify-between gap-4 text-foreground">
             <span className="text-xs tracking-[0.2em] uppercase">Product email updates</span>
             <button

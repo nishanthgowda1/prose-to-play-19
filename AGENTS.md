@@ -16,3 +16,4 @@
 - Video submissions and downloads use the AI Gateway SDK; keep generated model declarations and server-only inference boundaries.
 - Assemble saved clip exports in the browser using dynamically imported Mediabunny and freshly authorized clip links; remux compatible packets and normalize differing video configurations locally to avoid inference charges and preserve original clips.
 - Save stitched exports through the existing private completed-clip flow with ordered segment prompts and zero credit cost; reuse account history rather than a separate export store.
+- Multi-scene storyboard renders run sequentially in the browser and are joined locally with Mediabunny; trims also run on-device and save as new zero-cost clips — avoids extra inference charges.

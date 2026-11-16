@@ -10,3 +10,8 @@
 # Saved stitched videos
 - [x] Automatically save combined MP4s and ordered scene details to account history.
 - [x] Verify repeat downloads after reopening history.
+# Storyboard, trimmer, alerts, install
+- [x] Storyboard page: 2–5 scenes, shared style, joined film saved to history.
+- [x] On-device trimmer on project pages (download or save as new clip).
+- [x] Render-finished alerts (notification, chime, tab title) with Settings switch.
+- [x] Install as an app (manifest, icons, Install button, iPhone tip).
