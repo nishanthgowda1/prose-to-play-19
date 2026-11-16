@@ -146,6 +146,7 @@ function Studio() {
   const historyId = useRef<string | null>(null);
   /** Set by "Stop watching" so a multi-segment render stops between segments. */
   const cancelled = useRef(false);
+  const cancelJob = useRef<(() => void) | null>(null);
   const [segment, setSegment] = useState<{ index: number; total: number } | null>(null);
 
   const refundReserved = async () => {
@@ -382,6 +383,7 @@ function Studio() {
   /** Resolves with the clip's data URL, or throws with the engine's reason. */
   const waitForJob = (id: string) =>
     new Promise<string>((resolve, reject) => {
+      cancelJob.current = () => reject(new Error("Render cancelled."));
       const tick = async () => {
         if (cancelled.current) return reject(new Error("Render cancelled."));
         try {
@@ -984,6 +986,11 @@ function Studio() {
                   <Loader2 className="mx-auto size-8 animate-spin text-primary" />
                   <p className="mt-6 text-xs tracking-[0.28em] uppercase">Monolith engine</p>
                   <p className="mt-2 text-sm font-bold tracking-[0.16em] uppercase">{stage}…</p>
+                  {segment && (
+                    <p className="mt-1 text-[11px] tracking-[0.3em] text-primary uppercase">
+                      Segment {segment.index} of {segment.total}
+                    </p>
+                  )}
                   <p className="mt-2 text-sm text-muted-foreground">
                     {progress ? `${progress}% · ` : ""}
                     {Math.floor(elapsed / 60)}:{String(elapsed % 60).padStart(2, "0")} elapsed —
@@ -1000,6 +1007,7 @@ function Studio() {
                     onClick={() => {
                       if (timer.current) clearTimeout(timer.current);
                       cancelled.current = true;
+                      cancelJob.current?.();
                       setPhase("idle");
                       if (reserved.current) {
                         setError("Render cancelled. Your credits have been returned.");
