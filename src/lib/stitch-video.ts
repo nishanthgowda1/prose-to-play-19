@@ -64,13 +64,20 @@ export async function stitchVideos(
     const canvas = document.createElement("canvas");
     canvas.width = first.video.displayWidth;
     canvas.height = first.video.displayHeight;
-    if (transcode && !(await canEncodeVideo("avc", { width: canvas.width, height: canvas.height }))) {
-      throw new Error("This browser cannot combine clips with different video settings. Try an up-to-date Chrome or Safari browser.");
+    if (
+      transcode &&
+      !(await canEncodeVideo("avc", { width: canvas.width, height: canvas.height }))
+    ) {
+      throw new Error(
+        "This browser cannot combine clips with different video settings. Try an up-to-date Chrome or Safari browser.",
+      );
     }
     const context = canvas.getContext("2d");
     if (!context) throw new Error("Video export is not supported in this browser.");
     const packetSource = transcode ? null : new EncodedVideoPacketSource(first.video.codec);
-    const canvasSource = transcode ? new CanvasSource(canvas, { codec: "avc", bitrate: 6_000_000 }) : null;
+    const canvasSource = transcode
+      ? new CanvasSource(canvas, { codec: "avc", bitrate: 6_000_000 })
+      : null;
     if (packetSource) output.addVideoTrack(packetSource, { rotation: first.video.rotation });
     if (canvasSource) output.addVideoTrack(canvasSource);
     const audioSource = withAudio?.audio?.codec
@@ -92,7 +99,11 @@ export async function stitchVideos(
       await Promise.all([
         (async () => {
           if (canvasSource) {
-            const sink = new CanvasSink(track.video, { width: canvas.width, height: canvas.height, fit: "contain" });
+            const sink = new CanvasSink(track.video, {
+              width: canvas.width,
+              height: canvas.height,
+              fit: "contain",
+            });
             for await (const frame of sink.canvases()) {
               context.clearRect(0, 0, canvas.width, canvas.height);
               context.drawImage(frame.canvas, 0, 0);
@@ -100,9 +111,12 @@ export async function stitchVideos(
             }
           } else if (packetSource) {
             for await (const packet of videoSink.packets()) {
-              await packetSource.add(packet.clone({ timestamp: packet.timestamp - start + offset }), {
-                decoderConfig: track.config,
-              });
+              await packetSource.add(
+                packet.clone({ timestamp: packet.timestamp - start + offset }),
+                {
+                  decoderConfig: track.config,
+                },
+              );
             }
           }
         })(),
