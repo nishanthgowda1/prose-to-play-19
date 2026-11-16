@@ -18,8 +18,10 @@ export type Database = {
         Row: {
           aspect: string | null
           camera: string | null
+          cost: number | null
           created_at: string
           effect: string | null
+          error_message: string | null
           favorite: boolean
           id: string
           idea: string
@@ -36,8 +38,10 @@ export type Database = {
         Insert: {
           aspect?: string | null
           camera?: string | null
+          cost?: number | null
           created_at?: string
           effect?: string | null
+          error_message?: string | null
           favorite?: boolean
           id?: string
           idea: string
@@ -54,8 +58,10 @@ export type Database = {
         Update: {
           aspect?: string | null
           camera?: string | null
+          cost?: number | null
           created_at?: string
           effect?: string | null
+          error_message?: string | null
           favorite?: boolean
           id?: string
           idea?: string
