@@ -23,6 +23,7 @@ import {
 import { SiteFooter, SiteNav } from "@/components/SiteChrome";
 import { expandPrompt, pollVideo, startVideo } from "@/lib/video.functions";
 import { dataUrlToBlob, saveClip } from "@/lib/library";
+import { stitchVideos } from "@/lib/stitch-video";
 import {
   completeHistoryEntry,
   createHistoryEntry,
@@ -43,6 +44,9 @@ import {
   ASPECTS,
   CAMERA_MOVES,
   DURATIONS,
+  LONG_DURATIONS,
+  SEGMENT_SECONDS,
+  segmentCount,
   EFFECTS,
   MOODS,
   MOTION_LEVELS,
@@ -140,6 +144,10 @@ function Studio() {
   const reserved = useRef(0);
   /** History row for the render in flight, so failures are visible too. */
   const historyId = useRef<string | null>(null);
+  /** Set by "Stop watching" so a multi-segment render stops between segments. */
+  const cancelled = useRef(false);
+  const cancelJob = useRef<(() => void) | null>(null);
+  const [segment, setSegment] = useState<{ index: number; total: number } | null>(null);
 
   const refundReserved = async () => {
     const amount = reserved.current;
@@ -372,6 +380,144 @@ function Studio() {
     timer.current = setTimeout(tick, 6000);
   };
 
+  /** Resolves with the clip's data URL, or throws with the engine's reason. */
+  const waitForJob = (id: string) =>
+    new Promise<string>((resolve, reject) => {
+      cancelJob.current = () => reject(new Error("Render cancelled."));
+      const tick = async () => {
+        if (cancelled.current) return reject(new Error("Render cancelled."));
+        try {
+          const res = await poll({ data: { id } });
+          if (res.status === "in_progress") {
+            setProgress(res.progress);
+            timer.current = setTimeout(tick, 6000);
+          } else if (res.status === "failed") reject(new Error(res.message));
+          else resolve(res.dataUrl);
+        } catch (e) {
+          reject(e as Error);
+        }
+      };
+      timer.current = setTimeout(tick, 6000);
+    });
+
+  const generateLong = async (written: string, uid: string) => {
+    const total = segmentCount(seconds);
+    const perSegment = creditCost(String(SEGMENT_SECONDS), "720p");
+    try {
+      await consumeCredits(cost);
+      reserved.current = cost;
+      await invalidateProfile(uid);
+    } catch (e) {
+      setError((e as Error).message);
+      return;
+    }
+    cancelled.current = false;
+    setPhase("rendering");
+    try {
+      historyId.current = await createHistoryEntry(uid, {
+        idea: idea.trim() || written.slice(0, 80),
+        prompt: written,
+        style,
+        aspect,
+        seconds,
+        camera,
+        effect,
+        mood,
+        motion,
+        resolution: "720p",
+        cost,
+      });
+    } catch {
+      historyId.current = null;
+    }
+
+    const blobs: Blob[] = [];
+    let current: Blob | null = frame;
+    let failure: string | null = null;
+    for (let i = 0; i < total; i++) {
+      setSegment({ index: i + 1, total });
+      setProgress(0);
+      const usedPrompt =
+        i === 0 && !continuing
+          ? written
+          : `Continue the scene from this exact final frame, preserving the characters, art style and environment. Next action: ${written}`;
+      let framePath: string | undefined;
+      try {
+        if (current) framePath = await uploadStartingFrame(uid, current);
+        const job = await start({
+          data: {
+            prompt: usedPrompt,
+            seconds: String(SEGMENT_SECONDS),
+            size: renderSize(aspect, "720p"),
+            ...(framePath ? { framePath } : {}),
+          },
+        });
+        const dataUrl = await waitForJob(job.id);
+        const blob = dataUrlToBlob(dataUrl);
+        blobs.push(blob);
+        reserved.current = Math.max(0, reserved.current - perSegment);
+        if (i < total - 1) {
+          const url = URL.createObjectURL(blob);
+          try {
+            current = await finalFrame(url);
+          } finally {
+            URL.revokeObjectURL(url);
+          }
+        }
+      } catch (e) {
+        failure = (e as Error).message || "The engine is unavailable.";
+        break;
+      } finally {
+        if (framePath) void removeStartingFrame(framePath);
+      }
+    }
+    setSegment(null);
+
+    if (!blobs.length) {
+      if (!cancelled.current) setError(`${failure} Your credits have been returned.`);
+      if (historyId.current) void failHistoryEntry(historyId.current, failure ?? "Render failed.");
+      void refundReserved();
+      if (!cancelled.current) setPhase("idle");
+      return;
+    }
+    const refundNote = reserved.current ? " Credits for unfinished segments were returned." : "";
+    void refundReserved();
+    try {
+      setProgress(100);
+      const finalBlob = blobs.length > 1 ? await stitchVideos(blobs, () => {}) : blobs[0]!;
+      setVideoUrl(URL.createObjectURL(finalBlob));
+      setPhase("done");
+      if (failure) {
+        setError(`Only ${blobs.length} of ${total} segments finished: ${failure}${refundNote}`);
+      }
+      if (historyId.current) {
+        await completeHistoryEntry(historyId.current, finalBlob);
+        setSavedId(historyId.current);
+      } else {
+        setSavedId(
+          await saveCloudClip(uid, {
+            idea: idea.trim() || written.slice(0, 80),
+            prompt: written,
+            style,
+            aspect,
+            seconds,
+            camera,
+            effect,
+            mood,
+            motion,
+            resolution: "720p",
+            cost,
+            blob: finalBlob,
+          }),
+        );
+      }
+      setSaved(true);
+    } catch (e) {
+      setError(`Segments rendered but could not be joined: ${(e as Error).message}`);
+      setPhase("idle");
+    }
+  };
+
   const generate = async () => {
     const written = prompt.trim() || idea.trim();
     const base = continuing
@@ -397,6 +543,10 @@ function Studio() {
 
     reserved.current = 0;
     historyId.current = null;
+    if (segmentCount(seconds) > 1) {
+      await generateLong(written, user.id);
+      return;
+    }
     let framePath: string | undefined;
     try {
       if (frame) framePath = await uploadStartingFrame(user.id, frame);
@@ -679,6 +829,20 @@ function Studio() {
                       {d}s
                     </button>
                   ))}
+                  {LONG_DURATIONS.map((d) => (
+                    <button
+                      key={d}
+                      type="button"
+                      disabled={busy}
+                      onClick={() => {
+                        setResolution("720p");
+                        setSeconds(d);
+                      }}
+                      className={chip(seconds === d)}
+                    >
+                      {d}s
+                    </button>
+                  ))}
                 </div>
               </div>
             </div>
@@ -822,6 +986,11 @@ function Studio() {
                   <Loader2 className="mx-auto size-8 animate-spin text-primary" />
                   <p className="mt-6 text-xs tracking-[0.28em] uppercase">Monolith engine</p>
                   <p className="mt-2 text-sm font-bold tracking-[0.16em] uppercase">{stage}…</p>
+                  {segment && (
+                    <p className="mt-1 text-[11px] tracking-[0.3em] text-primary uppercase">
+                      Segment {segment.index} of {segment.total}
+                    </p>
+                  )}
                   <p className="mt-2 text-sm text-muted-foreground">
                     {progress ? `${progress}% · ` : ""}
                     {Math.floor(elapsed / 60)}:{String(elapsed % 60).padStart(2, "0")} elapsed —
@@ -837,6 +1006,8 @@ function Studio() {
                     type="button"
                     onClick={() => {
                       if (timer.current) clearTimeout(timer.current);
+                      cancelled.current = true;
+                      cancelJob.current?.();
                       setPhase("idle");
                       if (reserved.current) {
                         setError("Render cancelled. Your credits have been returned.");

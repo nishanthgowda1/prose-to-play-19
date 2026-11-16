@@ -93,8 +93,18 @@ export const ASPECTS = [
 
 export const DURATIONS = ["4", "6", "8"] as const;
 
+/** Longer videos are rendered as chained 8 second segments and joined in the browser. */
+export const LONG_DURATIONS = ["16", "24", "32"] as const;
+export const SEGMENT_SECONDS = 8;
+
 export type Aspect = (typeof ASPECTS)[number]["id"];
-export type Duration = (typeof DURATIONS)[number];
+export type Duration = (typeof DURATIONS)[number] | (typeof LONG_DURATIONS)[number];
+
+/** Number of engine renders needed for a length (1 for single clips). */
+export function segmentCount(seconds: string): number {
+  const n = Number(seconds);
+  return n > SEGMENT_SECONDS ? Math.ceil(n / SEGMENT_SECONDS) : 1;
+}
 
 export const PROMPT_IDEAS = [
   "Two warriors sparring in a misty bamboo forest at dawn",
