@@ -20,6 +20,8 @@ export type CloudClip = {
   resolution: string | null;
   status: ClipStatus;
   favorite: boolean;
+  cost: number | null;
+  errorMessage: string | null;
   createdAt: number;
   storagePath: string;
   url: string | null;
@@ -39,6 +41,8 @@ type Row = {
   resolution: string | null;
   status: string | null;
   favorite: boolean;
+  cost: number | null;
+  error_message: string | null;
   created_at: string;
   storage_path: string;
 };
@@ -55,6 +59,7 @@ export type NewCloudClip = {
   motion?: string | undefined;
   resolution?: string | undefined;
   favorite?: boolean | undefined;
+  cost?: number | undefined;
   blob: Blob;
   createdAt?: number | undefined;
 };
@@ -74,6 +79,8 @@ function toClip(r: Row, url: string | null): CloudClip {
     resolution: r.resolution,
     status: (r.status as ClipStatus) ?? "completed",
     favorite: r.favorite,
+    cost: r.cost,
+    errorMessage: r.error_message,
     createdAt: new Date(r.created_at).getTime(),
     storagePath: r.storage_path,
     url,
@@ -133,6 +140,7 @@ export async function saveCloudClip(userId: string, clip: NewCloudClip): Promise
       resolution: clip.resolution ?? null,
       status: "completed",
       favorite: clip.favorite ?? false,
+      cost: clip.cost ?? null,
       storage_path: path,
       ...(clip.createdAt ? { created_at: new Date(clip.createdAt).toISOString() } : {}),
     })
