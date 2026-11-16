@@ -35,7 +35,7 @@ export function MicButton({
 
   useEffect(() => {
     const w = window as unknown as Record<string, unknown>;
-    setSupported(Boolean(w.SpeechRecognition || w.webkitSpeechRecognition));
+    setSupported(Boolean(w["SpeechRecognition"] || w["webkitSpeechRecognition"]));
     return () => rec.current?.stop();
   }, []);
 
@@ -47,7 +47,7 @@ export function MicButton({
       return;
     }
     const w = window as unknown as Record<string, new () => Recognition>;
-    const Ctor = w.SpeechRecognition ?? w.webkitSpeechRecognition;
+    const Ctor = w["SpeechRecognition"] ?? w["webkitSpeechRecognition"];
     if (!Ctor) return;
     const r = new Ctor();
     r.lang = navigator.language || "en-US";
