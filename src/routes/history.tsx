@@ -212,9 +212,7 @@ function HistoryPage() {
                 </div>
 
                 <div className="flex shrink-0 flex-wrap gap-2">
-                  {clip.status === "completed" && clip.url && (
-                    <SavedVideoDownload id={clip.id} />
-                  )}
+                  {clip.status === "completed" && clip.url && <SavedVideoDownload id={clip.id} />}
                   {clip.status === "completed" && (
                     <Link
                       to="/project/$id"

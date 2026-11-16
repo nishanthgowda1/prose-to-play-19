@@ -5,7 +5,9 @@ export function stitchedMetadata(clips: CloudClip[], seconds: number) {
   if (!first || clips.length < 2) throw new Error("Select at least two clips.");
   return {
     idea: `Stitched · ${first.idea.slice(0, 100)}`,
-    prompt: clips.map((clip, index) => `Segment ${index + 1}: ${clip.idea}\n${clip.prompt}`).join("\n\n"),
+    prompt: clips
+      .map((clip, index) => `Segment ${index + 1}: ${clip.idea}\n${clip.prompt}`)
+      .join("\n\n"),
     seconds: String(Math.round(seconds * 100) / 100),
     aspect: first.aspect ?? undefined,
     resolution: first.resolution ?? undefined,

@@ -21,16 +21,26 @@ export function SavedVideoDownload({ id }: { id: string }) {
       if (!matchMedia("(pointer: coarse)").matches) await deliverVideo(file, `monolith-${id}.mp4`);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Download failed. Try again.");
-    } finally { setBusy(false); }
+    } finally {
+      setBusy(false);
+    }
   };
   return (
     <div className="max-w-60">
-      <Button variant="outline" disabled={busy} className="h-auto rounded-none px-4 py-2.5 text-[11px] uppercase"
-        onClick={() => blob ? void deliverVideo(blob, `monolith-${id}.mp4`) : void prepare()}>
+      <Button
+        variant="outline"
+        disabled={busy}
+        className="h-auto rounded-none px-4 py-2.5 text-[11px] uppercase"
+        onClick={() => (blob ? void deliverVideo(blob, `monolith-${id}.mp4`) : void prepare())}
+      >
         {busy ? <Loader2 className="animate-spin" /> : <Download />}
         {busy ? "Preparing…" : blob ? "Download MP4" : "MP4"}
       </Button>
-      {error && <p role="alert" className="mt-2 text-xs text-destructive">{error}</p>}
+      {error && (
+        <p role="alert" className="mt-2 text-xs text-destructive">
+          {error}
+        </p>
+      )}
     </div>
   );
 }

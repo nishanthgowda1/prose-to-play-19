@@ -73,13 +73,20 @@ export function StitchClips({ clip }: { clip: CloudClip }) {
       const { Input, BlobSource, ALL_FORMATS } = await import("mediabunny");
       const input = new Input({ source: new BlobSource(blob), formats: ALL_FORMATS });
       let seconds: number;
-      try { seconds = await input.computeDuration(); } finally { input.dispose(); }
+      try {
+        seconds = await input.computeDuration();
+      } finally {
+        input.dispose();
+      }
       const id = await saveCloudClip(user.id, { ...stitchedMetadata(sourceClips, seconds), blob });
       pendingSave.current = null;
       if (active.current) setSavedId(id);
       await queryClient.invalidateQueries({ queryKey: ["cloud-clips", user.id] });
     } catch (e) {
-      if (active.current) setError(`Video ready, but not saved to history. ${e instanceof Error ? e.message : "Please try again."}`);
+      if (active.current)
+        setError(
+          `Video ready, but not saved to history. ${e instanceof Error ? e.message : "Please try again."}`,
+        );
     } finally {
       if (active.current) setSaving(false);
     }
@@ -217,7 +224,9 @@ export function StitchClips({ clip }: { clip: CloudClip }) {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <span className="text-xs text-muted-foreground" role="status">
             {busy
-              ? saving ? "Saving to history…" : `Stitching… ${progress}%`
+              ? saving
+                ? "Saving to history…"
+                : `Stitching… ${progress}%`
               : `${selected.length} clips${savedId ? " · Saved to history" : result ? " · MP4 ready" : ""}`}
           </span>
           {result ? (
@@ -230,11 +239,28 @@ export function StitchClips({ clip }: { clip: CloudClip }) {
             </Button>
           )}
         </div>
-        {savedId && <Button asChild variant="link" className="justify-start px-0"><Link to="/history" search={{ q: "", sort: "newest", status: "all" }}>View in history →</Link></Button>}
-        {result && !savedId && !busy && <Button variant="outline" disabled={saving} onClick={() => {
-          const pending = pendingSave.current;
-          if (pending) { setError(null); void saveResult(pending.blob, pending.clips); }
-        }}>Retry saving</Button>}
+        {savedId && (
+          <Button asChild variant="link" className="justify-start px-0">
+            <Link to="/history" search={{ q: "", sort: "newest", status: "all" }}>
+              View in history →
+            </Link>
+          </Button>
+        )}
+        {result && !savedId && !busy && (
+          <Button
+            variant="outline"
+            disabled={saving}
+            onClick={() => {
+              const pending = pendingSave.current;
+              if (pending) {
+                setError(null);
+                void saveResult(pending.blob, pending.clips);
+              }
+            }}
+          >
+            Retry saving
+          </Button>
+        )}
       </DialogContent>
     </Dialog>
   );
