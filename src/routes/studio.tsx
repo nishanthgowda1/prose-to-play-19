@@ -20,6 +20,7 @@ import {
   uploadStartingFrame,
   removeStartingFrame,
 } from "@/lib/starting-frame";
+import { MicButton } from "@/components/MicButton";
 import { SiteFooter, SiteNav } from "@/components/SiteChrome";
 import { expandPrompt, pollVideo, startVideo } from "@/lib/video.functions";
 import { dataUrlToBlob, saveClip } from "@/lib/library";
@@ -629,15 +630,18 @@ function Studio() {
             >
               01 — The scene
             </label>
-            <textarea
-              id="idea"
-              value={idea}
-              onChange={(e) => setIdea(e.target.value)}
-              placeholder="Two warriors sparring in a misty bamboo forest at dawn…"
-              rows={3}
-              disabled={busy}
-              className="mt-3 w-full resize-none border border-border bg-background px-4 py-3 text-base outline-none placeholder:text-muted-foreground/70 focus:border-primary disabled:opacity-60"
-            />
+            <div className="relative mt-3">
+              <textarea
+                id="idea"
+                value={idea}
+                onChange={(e) => setIdea(e.target.value)}
+                placeholder="Two warriors sparring in a misty bamboo forest at dawn…"
+                rows={3}
+                disabled={busy}
+                className="w-full resize-none border border-border bg-background py-3 pr-16 pl-4 text-base outline-none placeholder:text-muted-foreground/70 focus:border-primary disabled:opacity-60"
+              />
+              <MicButton value={idea} onText={setIdea} onError={setError} disabled={busy} />
+            </div>
 
             <div className="mt-4 flex flex-wrap gap-2">
               {PROMPT_IDEAS.map((ex) => (
