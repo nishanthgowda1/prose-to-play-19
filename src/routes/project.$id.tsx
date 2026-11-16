@@ -13,6 +13,7 @@ import { styleLabel } from "@/lib/studio-constants";
 import { PageShell } from "@/components/PageShell";
 import { Button } from "@/components/ui/button";
 import { RequireAuth } from "@/components/RequireAuth";
+import { StitchClips } from "@/components/StitchClips";
 
 export const Route = createFileRoute("/project/$id")({
   head: () => ({
@@ -157,6 +158,7 @@ function ProjectPage() {
           </div>
 
           <div className="mt-6 flex flex-wrap gap-3">
+            {data.status === "completed" && data.url && <StitchClips key={data.id} clip={data} />}
             <button
               type="button"
               onClick={download}
