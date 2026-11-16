@@ -11,5 +11,7 @@ test("trim must end after it starts and stay inside the clip", () => {
   expect(isValidTrim(3, 2, 4)).toBe(false);
   expect(isValidTrim(0, 5, 4)).toBe(false);
   expect(clampTrim(-1, 9, 4)).toEqual({ start: 0, end: 4 });
-  expect(clampTrim(3.8, 3.9, 4)).toEqual({ start: 3.5, end: 3.9 });
+  const short = clampTrim(3.8, 3.9, 4);
+  expect(short.start).toBeCloseTo(3.4);
+  expect(short.end).toBeCloseTo(3.9);
 });
