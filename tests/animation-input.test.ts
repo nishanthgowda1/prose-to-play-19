@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { MAX_IMAGE_BYTES, validateFramePath, validateImage } from "./animation-input";
+import { MAX_IMAGE_BYTES, validateFramePath, validateImage } from "../src/lib/animation-input";
 
 describe("starting images", () => {
   test("accepts JPG, PNG and WebP up to 10 MB", () => {
