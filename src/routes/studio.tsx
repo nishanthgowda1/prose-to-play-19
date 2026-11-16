@@ -20,6 +20,7 @@ import {
   uploadStartingFrame,
   removeStartingFrame,
 } from "@/lib/starting-frame";
+import { notifyDone, primeAlerts } from "@/lib/notify";
 import { MicButton } from "@/components/MicButton";
 import { SiteFooter, SiteNav } from "@/components/SiteChrome";
 import { expandPrompt, pollVideo, startVideo } from "@/lib/video.functions";
@@ -370,6 +371,7 @@ function Studio() {
         reserved.current = 0;
         setVideoUrl(res.dataUrl);
         setPhase("done");
+        notifyDone("Your animation is ready", idea.trim() || "Monolith finished rendering.");
         void store(res.dataUrl, usedPrompt);
       } catch (e) {
         setError(`${(e as Error).message} Your credits have been returned.`);
@@ -488,6 +490,7 @@ function Studio() {
       const finalBlob = blobs.length > 1 ? await stitchVideos(blobs, () => {}) : blobs[0]!;
       setVideoUrl(URL.createObjectURL(finalBlob));
       setPhase("done");
+      notifyDone("Your long video is ready", idea.trim() || "Monolith finished rendering.");
       if (failure) {
         setError(`Only ${blobs.length} of ${total} segments finished: ${failure}${refundNote}`);
       }
@@ -536,6 +539,7 @@ function Studio() {
       setError("Describe a scene first.");
       return;
     }
+    primeAlerts();
     setError(null);
     setVideoUrl(null);
     setSaved(false);

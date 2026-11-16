@@ -4,10 +4,12 @@ import { useEffect, useState } from "react";
 import { Menu, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
+import { InstallApp } from "@/components/InstallApp";
 
 const PUBLIC_LINKS = [
   { to: "/", label: "Home" },
   { to: "/studio", label: "Studio" },
+  { to: "/storyboard", label: "Storyboard" },
   { to: "/gallery", label: "Vault" },
   { to: "/features", label: "Features" },
   { to: "/pricing", label: "Pricing" },
@@ -23,6 +25,7 @@ const MORE_LINKS = [
 const AUTHED_LINKS = [
   { to: "/dashboard", label: "Dashboard" },
   { to: "/studio", label: "Studio" },
+  { to: "/storyboard", label: "Storyboard" },
   { to: "/gallery", label: "Vault" },
   { to: "/history", label: "History" },
   { to: "/settings", label: "Settings" },
@@ -91,6 +94,9 @@ export function SiteNav() {
               </Link>
             </li>
           ))}
+          <li>
+            <InstallApp />
+          </li>
           {user ? (
             <>
               <li>
@@ -168,6 +174,7 @@ export function SiteNav() {
         </ul>
 
         <div className="mt-8 flex flex-col gap-3">
+          <InstallApp className="py-4" />
           {user ? (
             <>
               <Link
