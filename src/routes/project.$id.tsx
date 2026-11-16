@@ -14,6 +14,7 @@ import { PageShell } from "@/components/PageShell";
 import { Button } from "@/components/ui/button";
 import { RequireAuth } from "@/components/RequireAuth";
 import { StitchClips } from "@/components/StitchClips";
+import { TrimClip } from "@/components/TrimClip";
 
 export const Route = createFileRoute("/project/$id")({
   head: () => ({
@@ -159,6 +160,7 @@ function ProjectPage() {
 
           <div className="mt-6 flex flex-wrap gap-3">
             {data.status === "completed" && data.url && <StitchClips key={data.id} clip={data} />}
+            {data.status === "completed" && data.url && <TrimClip key={`trim-${data.id}`} clip={data} />}
             <button
               type="button"
               onClick={download}
