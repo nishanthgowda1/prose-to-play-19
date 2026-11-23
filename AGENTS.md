@@ -22,3 +22,4 @@
 - Credit refunds must consume actual unused reservations; only server-confirmed failures refund assigned jobs, preventing duplicate refunds and free generations.
 - Register AI job ownership server-side and require authenticated owner reads before polling or downloading; private video IDs are not authorization.
 - Prompt expansion requires sign-in and a durable per-account request limit to bound paid inference abuse.
+- Scene 01 keeps reference images in browser memory and submits only the selected starting frame through the existing private upload flow, because the current video model accepts one image.

@@ -1,0 +1,75 @@
+{
+  "schema_version": 1,
+  "events": {
+    "project.scene_image_uploaded": {
+      "event_schema_version": 1,
+      "description": "A Scene 01 image file was successfully validated and prepared for preview in the browser.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "image_count",
+          "operation"
+        ],
+        "properties": {
+          "image_count": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "operation": {
+            "type": "string",
+            "enum": [
+              "add",
+              "replace"
+            ]
+          }
+        }
+      }
+    },
+    "project.scene_video_submitted": {
+      "event_schema_version": 1,
+      "description": "The engine accepted a video generation from Scene 01; long videos count once at the first accepted segment.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "reference_count",
+          "has_starting_image",
+          "seconds",
+          "resolution",
+          "continuation"
+        ],
+        "properties": {
+          "reference_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "has_starting_image": {
+            "type": "boolean"
+          },
+          "seconds": {
+            "type": "integer"
+          },
+          "resolution": {
+            "type": "string",
+            "enum": [
+              "720p",
+              "1080p"
+            ]
+          },
+          "continuation": {
+            "type": "boolean"
+          }
+        }
+      }
+    }
+  }
+}

@@ -22,6 +22,7 @@ import {
 } from "@/lib/starting-frame";
 import { notifyDone, primeAlerts } from "@/lib/notify";
 import { MicButton } from "@/components/MicButton";
+import { selectedReference, type SceneReference } from "@/lib/scene-references";
 import { SiteFooter, SiteNav } from "@/components/SiteChrome";
 import { expandPrompt, pollVideo, startVideo } from "@/lib/video.functions";
 import { dataUrlToBlob, saveClip } from "@/lib/library";
@@ -118,8 +119,16 @@ function Studio() {
   const { data: profile } = useProfile(user?.id);
   const invalidateProfile = useInvalidateProfile();
 
-  const [frame, setFrame] = useState<Blob | null>(null);
-  const [framePreview, setFramePreview] = useState<string | null>(null);
+  const [references, setReferences] = useState<SceneReference[]>([]);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const selected = selectedReference(references, selectedId);
+  const frame = selected?.blob ?? null;
+  const replaceId = useRef<string | null>(null);
+  const setContinuationFrame = (blob: Blob) => {
+    const image = { id: crypto.randomUUID(), blob };
+    setReferences([image]);
+    setSelectedId(image.id);
+  };
   const [frameBusy, setFrameBusy] = useState(false);
   const [continuing, setContinuing] = useState(false);
   const fileInput = useRef<HTMLInputElement | null>(null);
@@ -190,16 +199,6 @@ function Studio() {
   }, [source.data, continueId]);
 
   useEffect(() => {
-    if (!frame) {
-      setFramePreview(null);
-      return;
-    }
-    const url = URL.createObjectURL(frame);
-    setFramePreview(url);
-    return () => URL.revokeObjectURL(url);
-  }, [frame]);
-
-  useEffect(() => {
     if (!continueId || !source.data) return;
     let active = true;
     const clip = source.data;
@@ -211,7 +210,7 @@ function Studio() {
     finalFrame(clip.url)
       .then((blob) => {
         if (active) {
-          setFrame(blob);
+          setContinuationFrame(blob);
           setContinuing(true);
           setSeconds("4");
           setResolution("720p");
@@ -228,14 +227,36 @@ function Studio() {
     };
   }, [continueId, source.data]);
 
-  const pickImage = async (file: File) => {
+  const pickImage = async (files: File[]) => {
+    if (!user || busy) return;
+    const replacing = replaceId.current;
+    replaceId.current = null;
     setFrameBusy(true);
     setError(null);
+    let count = references.length;
+    const failures: string[] = [];
     try {
-      setFrame(await prepareImage(file));
-      setContinuing(false);
-    } catch (e) {
-      setError((e as Error).message);
+      for (const file of replacing ? files.slice(0, 1) : files) {
+        try {
+          const image = { id: crypto.randomUUID(), blob: await prepareImage(file) };
+          if (replacing) {
+            setReferences((items) => items.map((item) => (item.id === replacing ? image : item)));
+            if (selected?.id === replacing) setSelectedId(image.id);
+          } else {
+            setReferences((items) => [...items, image]);
+            if (count === 0) setSelectedId(image.id);
+            count += 1;
+          }
+          setContinuing(false);
+          window.__lovableEvents?.track?.("project.scene_image_uploaded", {
+            image_count: count,
+            operation: replacing ? "replace" : "add",
+          });
+        } catch (e) {
+          failures.push((e as Error).message);
+        }
+      }
+      if (failures.length) setError(failures.join(" "));
     } finally {
       setFrameBusy(false);
     }
@@ -246,7 +267,7 @@ function Studio() {
     setFrameBusy(true);
     setError(null);
     try {
-      setFrame(await finalFrame(videoUrl));
+      setContinuationFrame(await finalFrame(videoUrl));
       setContinuing(true);
       setIdea("");
       setPrompt("");
@@ -457,6 +478,15 @@ function Studio() {
             ...(framePath ? { framePath } : {}),
           },
         });
+        if (i === 0) {
+          window.__lovableEvents?.track?.("project.scene_video_submitted", {
+            reference_count: references.length,
+            has_starting_image: Boolean(frame),
+            seconds: Number(seconds),
+            resolution: "720p",
+            continuation: continuing,
+          });
+        }
         const dataUrl = await waitForJob(job.id);
         const blob = dataUrlToBlob(dataUrl);
         blobs.push(blob);
@@ -492,7 +522,8 @@ function Studio() {
     void refundReserved();
     try {
       setProgress(100);
-      const finalBlob = blobs.length > 1 ? await stitchVideos(blobs, () => {}) : blobs[0]!;
+      const finalBlob = blobs.length > 1 ? await stitchVideos(blobs, () => {}) : blobs[0];
+      if (!finalBlob) throw new Error("No rendered segments are available.");
       setVideoUrl(URL.createObjectURL(finalBlob));
       setPhase("done");
       notifyDone("Your long video is ready", idea.trim() || "Monolith finished rendering.");
@@ -581,6 +612,13 @@ function Studio() {
           ...(framePath ? { framePath } : {}),
         },
       });
+      window.__lovableEvents?.track?.("project.scene_video_submitted", {
+        reference_count: references.length,
+        has_starting_image: Boolean(frame),
+        seconds: Number(seconds),
+        resolution,
+        continuation: continuing,
+      });
       historyId.current = null;
       if (user) {
         try {
@@ -639,29 +677,70 @@ function Studio() {
             >
               01 — The scene
             </label>
-            <div className="relative mt-3">
-              <textarea
-                id="idea"
-                value={idea}
-                onChange={(e) => setIdea(e.target.value)}
-                placeholder="Two warriors sparring in a misty bamboo forest at dawn…"
-                rows={3}
-                disabled={busy}
-                className="w-full resize-none border border-border bg-background px-4 pt-3 pb-16 text-base outline-none placeholder:text-muted-foreground/70 focus:border-primary disabled:opacity-60"
-              />
-              <Button
-                type="button"
-                variant="outline"
-                size="icon"
-                aria-label={frame ? "Replace scene image" : "Add scene image"}
-                title={!user ? "Sign in to add a scene image" : frame ? "Replace scene image" : "Add scene image"}
-                disabled={busy || !user}
-                onClick={() => fileInput.current?.click()}
-                className="absolute right-16 bottom-3 size-10 rounded-none"
-              >
-                {frameBusy ? <Loader2 className="size-4 animate-spin" /> : <ImagePlus className="size-4" />}
-              </Button>
-              <MicButton value={idea} onText={setIdea} onError={setError} disabled={busy} />
+            <div className="mt-3 grid min-w-0 gap-4 sm:grid-cols-[minmax(0,1fr)_auto]">
+              <div className="relative min-w-0">
+                <textarea
+                  id="idea"
+                  value={idea}
+                  onChange={(e) => setIdea(e.target.value)}
+                  placeholder="Two warriors sparring in a misty bamboo forest at dawn…"
+                  rows={3}
+                  disabled={busy}
+                  className="w-full resize-none border border-border bg-background px-4 pt-3 pb-16 text-base outline-none placeholder:text-muted-foreground/70 focus:border-primary disabled:opacity-60"
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="icon"
+                  aria-label="Add scene images"
+                  title={!user ? "Sign in to add scene images" : "Add scene images"}
+                  disabled={busy || !user}
+                  onClick={() => {
+                    replaceId.current = null;
+                    fileInput.current?.click();
+                  }}
+                  className="absolute right-16 bottom-3 size-10 rounded-none"
+                >
+                  {frameBusy ? (
+                    <Loader2 className="size-4 animate-spin" />
+                  ) : (
+                    <ImagePlus className="size-4" />
+                  )}
+                </Button>
+                <MicButton value={idea} onText={setIdea} onError={setError} disabled={busy} />
+              </div>
+              {references.length > 0 && (
+                <div
+                  aria-label="Scene 01 reference images"
+                  className="grid w-full grid-cols-2 gap-3 sm:w-40 sm:grid-cols-1"
+                >
+                  {references.map((image, index) => (
+                    <SceneImage
+                      key={image.id}
+                      image={image}
+                      index={index}
+                      active={selected?.id === image.id}
+                      continuing={continuing}
+                      disabled={busy}
+                      onSelect={() => {
+                        setSelectedId(image.id);
+                        setContinuing(false);
+                      }}
+                      onReplace={() => {
+                        replaceId.current = image.id;
+                        fileInput.current?.click();
+                      }}
+                      onRemove={() => {
+                        setReferences((items) => items.filter((item) => item.id !== image.id));
+                        if (selected?.id === image.id) {
+                          setSelectedId(null);
+                          setContinuing(false);
+                        }
+                      }}
+                    />
+                  ))}
+                </div>
+              )}
             </div>
 
             <div className="mt-4 flex flex-wrap gap-2">
@@ -678,58 +757,43 @@ function Studio() {
               ))}
             </div>
 
-            <div className="mt-8 border-t border-border pt-6">
-              <p className="text-[11px] tracking-[0.3em] text-muted-foreground uppercase">
-                {continuing ? "Continue clip — final frame" : "Starting image"}
-              </p>
+            <div className="mt-5 flex flex-wrap items-center gap-3">
               <input
                 ref={fileInput}
                 type="file"
+                multiple
                 accept="image/jpeg,image/png,image/webp"
                 className="hidden"
-                aria-label="Starting image upload"
+                aria-label="Scene reference image upload"
+                disabled={busy || !user}
                 onChange={(event) => {
-                  const file = event.target.files?.[0];
-                  if (file) void pickImage(file);
+                  const files = Array.from(event.target.files ?? []);
+                  if (files.length) void pickImage(files);
                   event.target.value = "";
                 }}
               />
-              {framePreview && (
-                <img
-                  src={framePreview}
-                  alt={continuing ? "Final frame of the original clip" : "Selected starting image"}
-                  className="mt-3 aspect-video w-full max-w-sm border border-border object-contain"
-                />
-              )}
-              <div className="mt-3 flex flex-wrap gap-2">
-                <Button
-                  variant="outline"
-                  className="rounded-none"
-                  disabled={busy || !user}
-                  onClick={() => fileInput.current?.click()}
-                >
-                  {frameBusy ? <Loader2 className="animate-spin" /> : <ImagePlus />}{" "}
-                  {frame ? "Replace image" : "Upload image"}
-                </Button>
-                {frame && (
+              {references.length > 0 && (
+                <>
+                  <span className="text-xs text-muted-foreground">
+                    {references.length} reference{references.length === 1 ? "" : "s"}
+                  </span>
                   <Button
                     variant="ghost"
-                    size="icon"
-                    aria-label="Remove starting image"
-                    title="Remove starting image"
+                    className="rounded-none"
                     disabled={busy}
                     onClick={() => {
-                      setFrame(null);
+                      setReferences([]);
+                      setSelectedId(null);
                       setContinuing(false);
                     }}
                   >
-                    <X />
+                    <X className="size-4" /> Clear images
                   </Button>
-                )}
-              </div>
+                </>
+              )}
               {!user && (
-                <Link to="/login" className="mt-3 block text-xs text-muted-foreground underline">
-                  Sign in to upload an image
+                <Link to="/login" className="text-xs text-muted-foreground underline">
+                  Sign in to upload images
                 </Link>
               )}
             </div>
@@ -1113,6 +1177,84 @@ function Studio() {
       </main>
 
       <SiteFooter />
+    </div>
+  );
+}
+
+function SceneImage({
+  image,
+  index,
+  active,
+  continuing,
+  disabled,
+  onSelect,
+  onReplace,
+  onRemove,
+}: {
+  image: SceneReference;
+  index: number;
+  active: boolean;
+  continuing: boolean;
+  disabled: boolean;
+  onSelect: () => void;
+  onReplace: () => void;
+  onRemove: () => void;
+}) {
+  const [url, setUrl] = useState<string | null>(null);
+  useEffect(() => {
+    const preview = URL.createObjectURL(image.blob);
+    setUrl(preview);
+    return () => URL.revokeObjectURL(preview);
+  }, [image.blob]);
+  return (
+    <div className={`min-w-0 border ${active ? "border-primary" : "border-border"}`}>
+      <Button
+        variant="ghost"
+        disabled={disabled}
+        onClick={onSelect}
+        aria-label={`Use reference image ${index + 1} as starting frame`}
+        aria-pressed={active}
+        title={`Use image ${index + 1} as starting frame`}
+        className="block h-auto w-full rounded-none p-0"
+      >
+        {url && (
+          <img
+            src={url}
+            alt={`Scene 01 reference ${index + 1}`}
+            className="aspect-video w-full object-contain"
+          />
+        )}
+      </Button>
+      <div className="flex items-center justify-between gap-1 border-t border-border px-2 py-1">
+        <span className="text-[10px] text-muted-foreground">
+          {active ? (continuing ? "Final frame" : "Starting frame") : `Reference ${index + 1}`}
+        </span>
+        {active && <Check aria-hidden="true" className="size-3 shrink-0 text-primary" />}
+      </div>
+      <div className="flex justify-end border-t border-border">
+        <Button
+          variant="ghost"
+          size="icon"
+          className="size-8 rounded-none"
+          disabled={disabled}
+          aria-label={`Replace reference image ${index + 1}`}
+          title="Replace image"
+          onClick={onReplace}
+        >
+          <ImagePlus className="size-3" />
+        </Button>
+        <Button
+          variant="ghost"
+          size="icon"
+          className="size-8 rounded-none"
+          disabled={disabled}
+          aria-label={`Remove reference image ${index + 1}`}
+          title="Remove image"
+          onClick={onRemove}
+        >
+          <X className="size-3" />
+        </Button>
+      </div>
     </div>
   );
 }
