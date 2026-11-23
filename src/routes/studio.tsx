@@ -647,8 +647,20 @@ function Studio() {
                 placeholder="Two warriors sparring in a misty bamboo forest at dawn…"
                 rows={3}
                 disabled={busy}
-                className="w-full resize-none border border-border bg-background py-3 pr-16 pl-4 text-base outline-none placeholder:text-muted-foreground/70 focus:border-primary disabled:opacity-60"
+                className="w-full resize-none border border-border bg-background px-4 pt-3 pb-16 text-base outline-none placeholder:text-muted-foreground/70 focus:border-primary disabled:opacity-60"
               />
+              <Button
+                type="button"
+                variant="outline"
+                size="icon"
+                aria-label={frame ? "Replace scene image" : "Add scene image"}
+                title={!user ? "Sign in to add a scene image" : frame ? "Replace scene image" : "Add scene image"}
+                disabled={busy || !user}
+                onClick={() => fileInput.current?.click()}
+                className="absolute right-16 bottom-3 size-10 rounded-none"
+              >
+                {frameBusy ? <Loader2 className="size-4 animate-spin" /> : <ImagePlus className="size-4" />}
+              </Button>
               <MicButton value={idea} onText={setIdea} onError={setError} disabled={busy} />
             </div>
 
