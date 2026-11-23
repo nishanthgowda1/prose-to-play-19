@@ -15,6 +15,13 @@
       "when": 1794804727006,
       "tag": "0001_migration",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795406510813,
+      "tag": "0002_secure_render_credit_reservations",
+      "breakpoints": true
     }
   ]
 }

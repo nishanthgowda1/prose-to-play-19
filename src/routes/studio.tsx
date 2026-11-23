@@ -374,7 +374,9 @@ function Studio() {
         notifyDone("Your animation is ready", idea.trim() || "Monolith finished rendering.");
         void store(res.dataUrl, usedPrompt);
       } catch (e) {
-        setError(`${(e as Error).message} Your credits have been returned.`);
+        setError(
+          `${(e as Error).message} Unused credits are returned; active renders remain charged.`,
+        );
         setPhase("idle");
         if (historyId.current) void failHistoryEntry(historyId.current, (e as Error).message);
         void refundReserved();
@@ -477,13 +479,16 @@ function Studio() {
     setSegment(null);
 
     if (!blobs.length) {
-      if (!cancelled.current) setError(`${failure} Your credits have been returned.`);
+      if (!cancelled.current)
+        setError(`${failure} Unused credits are returned; active renders remain charged.`);
       if (historyId.current) void failHistoryEntry(historyId.current, failure ?? "Render failed.");
       void refundReserved();
       if (!cancelled.current) setPhase("idle");
       return;
     }
-    const refundNote = reserved.current ? " Credits for unfinished segments were returned." : "";
+    const refundNote = reserved.current
+      ? " Unused credits are returned; active renders remain charged."
+      : "";
     void refundReserved();
     try {
       setProgress(100);
@@ -1018,7 +1023,9 @@ function Studio() {
                       cancelJob.current?.();
                       setPhase("idle");
                       if (reserved.current) {
-                        setError("Render cancelled. Your credits have been returned.");
+                        setError(
+                          "Watching stopped. Unused credits are returned; the active render remains charged.",
+                        );
                       }
                       if (historyId.current) {
                         void failHistoryEntry(historyId.current, "Render cancelled by user.");

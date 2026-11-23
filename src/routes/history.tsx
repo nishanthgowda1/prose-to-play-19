@@ -1,6 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { zodValidator, fallback } from "@tanstack/zod-adapter";
 import { z } from "zod";
 import { ArrowDownWideNarrow, ArrowUpNarrowWide, Loader2, Search } from "lucide-react";
 import { SavedVideoDownload } from "@/components/SavedVideoDownload";
@@ -11,13 +10,13 @@ import { PageShell } from "@/components/PageShell";
 import { RequireAuth } from "@/components/RequireAuth";
 
 const historySearchSchema = z.object({
-  q: fallback(z.string(), "").default(""),
-  sort: fallback(z.string(), "newest").default("newest"),
-  status: fallback(z.string(), "all").default("all"),
+  q: z.string().catch("").default(""),
+  sort: z.string().catch("newest").default("newest"),
+  status: z.string().catch("all").default("all"),
 });
 
 export const Route = createFileRoute("/history")({
-  validateSearch: zodValidator(historySearchSchema),
+  validateSearch: historySearchSchema,
   head: () => ({
     meta: [
       { title: "Generation history — every render, cost and status | Monolith" },

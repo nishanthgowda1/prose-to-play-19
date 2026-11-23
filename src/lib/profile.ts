@@ -1,5 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { renderCreditCost } from "./render-security";
 
 export type Profile = {
   id: string;
@@ -59,22 +60,25 @@ export async function consumeCredits(amount: number): Promise<number> {
 /** Gives back credits reserved for a render that never produced a clip. */
 export async function refundCredits(amount: number): Promise<void> {
   if (!amount) return;
-  await supabase.rpc("refund_credits", { _amount: amount });
+  const { error } = await supabase.rpc("refund_credits", { _amount: amount });
+  if (error) throw error;
 }
 
 export const FREE_CREDITS = 100;
 
 /** Credit price of a render: 10 per 4 seconds, doubled at 1080p. */
 export function creditCost(seconds: string, resolution: string): number {
-  const base = (Number(seconds) / 4) * 10;
-  return Math.round(base * (resolution === "1080p" ? 2 : 1));
+  return renderCreditCost(seconds, resolution);
 }
 
 export function useProfile(userId: string | undefined) {
   return useQuery({
     queryKey: ["profile", userId],
     enabled: Boolean(userId),
-    queryFn: () => ensureProfile(userId!),
+    queryFn: () => {
+      if (!userId) throw new Error("Sign in to view your profile.");
+      return ensureProfile(userId);
+    },
     staleTime: 30_000,
   });
 }

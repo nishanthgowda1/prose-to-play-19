@@ -15,3 +15,9 @@
 - [x] On-device trimmer on project pages (download or save as new clip).
 - [x] Render-finished alerts (notification, chime, tab title) with Settings switch.
 - [x] Install as an app (manifest, icons, Install button, iPhone tip).
+
+# Fresh security review
+- [x] Run basic security and production dependency checks.
+- [x] Patch vulnerable dependencies and verify history search still works.
+- [x] Fix all four deep scan findings and verify credit and access controls.
+- [x] Verify a signed-in 4-second render, history saving and repeat download.

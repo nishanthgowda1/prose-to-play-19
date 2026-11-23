@@ -83,6 +83,7 @@ export type Database = {
           credits: number
           display_name: string | null
           id: string
+          reserved_credits: number
           updated_at: string
         }
         Insert: {
@@ -90,6 +91,7 @@ export type Database = {
           credits?: number
           display_name?: string | null
           id: string
+          reserved_credits?: number
           updated_at?: string
         }
         Update: {
@@ -97,17 +99,88 @@ export type Database = {
           credits?: number
           display_name?: string | null
           id?: string
+          reserved_credits?: number
           updated_at?: string
         }
         Relationships: []
+      }
+      prompt_usage: {
+        Row: {
+          request_count: number
+          user_id: string
+          window_start: string
+        }
+        Insert: {
+          request_count?: number
+          user_id: string
+          window_start?: string
+        }
+        Update: {
+          request_count?: number
+          user_id?: string
+          window_start?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "prompt_usage_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      render_jobs: {
+        Row: {
+          cost: number
+          created_at: string
+          id: string
+          job_id: string | null
+          state: string
+          user_id: string
+        }
+        Insert: {
+          cost: number
+          created_at?: string
+          id?: string
+          job_id?: string | null
+          state?: string
+          user_id: string
+        }
+        Update: {
+          cost?: number
+          created_at?: string
+          id?: string
+          job_id?: string | null
+          state?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "render_jobs_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
+      allow_prompt_expansion: { Args: never; Returns: boolean }
+      claim_render_reservation: {
+        Args: { _cost: number; _user_id: string }
+        Returns: string
+      }
       consume_credits: { Args: { _amount: number }; Returns: number }
       refund_credits: { Args: { _amount: number }; Returns: number }
+      settle_render_reservation: {
+        Args: { _reservation: string; _state: string; _user_id: string }
+        Returns: undefined
+      }
     }
     Enums: {
       [_ in never]: never

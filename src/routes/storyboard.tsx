@@ -216,7 +216,7 @@ function StoryboardPage() {
 
     if (!blobs.length) {
       if (historyId) void failHistoryEntry(historyId, failure ?? "Storyboard failed.");
-      setError(`${failure} Your credits have been returned.`);
+      setError(`${failure} Unused credits are returned; active renders remain charged.`);
       setRunning(false);
       return;
     }
