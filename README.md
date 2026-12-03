@@ -1,32 +1,69 @@
-# Text To Scene
+TEXT TO SCENE
 
-i want to develop a text to animation where whn i give a text it should be converted to prompt and genrate video can u do it using free sources?
+AI-Powered Text-to-Animation Generator
 
-This project was built with [Lovable](https://lovable.dev).
+1. Project Overview
 
-**Live app**: https://prose-to-play-19.lovable.app
+Text to Scene is an AI-powered application designed to convert user-provided text descriptions into visual scenes and animated video content. The system aims to simplify the animation creation process by transforming natural language input into structured prompts and generating corresponding visual outputs.
 
-## Build with Lovable
+The main objective of this project is to make animation creation easier and more accessible without requiring advanced animation or video-editing skills.
 
-Continue developing this project in the [Lovable editor](https://lovable.dev/projects/e6afa26e-c701-4ef6-96a2-6baf2924b7bd).
+2. Problem Statement
 
-- **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: every change made in Lovable is committed straight to this repository.
-- **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
+Traditional animation creation requires considerable time, technical knowledge, and manual effort. Creating scenes, designing characters, and animating them can be challenging for beginners.
 
-## Continuous Integration
+This project aims to reduce these difficulties by using AI-based techniques to automate the process of converting text descriptions into visual scenes and animation.
 
-Every push and pull request to `main` runs the workflow in `.github/workflows/ci.yml`, which installs dependencies, builds the app, runs type checks, and lints the code.
+3. Objectives
 
-**Note on publishing**: Lovable backend changes (database migrations and server functions) deploy automatically, but frontend changes still need to be published from the Lovable editor using the **Publish** / **Update** button. This CI workflow does not auto-publish to the Lovable-hosted URL because Lovable does not expose a public publish API for GitHub Actions. If you want fully automatic deploys on every push, you can deploy the production build to an external host such as Cloudflare Pages, Vercel, or Netlify.
+- Accept text descriptions from users.
+- Analyze and understand the given text.
+- Convert text descriptions into structured visual prompts.
+- Generate images based on the generated prompts.
+- Explore video generation using AI-based tools.
+- Provide a simple and user-friendly interface.
 
-## Development
+4. Technologies Used
 
-Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
+The project uses modern web development technologies and AI-based tools.
 
-```sh
-git clone <this-repository-url>
-cd <repository-name>
-npm i
-npm run dev
-```
+- Frontend: React
+- Programming Language: TypeScript / JavaScript
+- Styling: Tailwind CSS
+- AI Integration: AI-based text and image generation services
+- Development Environment: Visual Studio Code
+- Version Control: Git and GitHub
+
+Note: Update this list to match the technologies and services actually used in your implementation.
+
+5. System Workflow
+
+1. User enters a text description.
+2. The application processes the input.
+3. The description is converted into a structured prompt.
+4. The generated prompt is used to create visual scenes.
+5. The application explores converting visual scenes into animated video content.
+6. The generated output is presented to the user.
+
+6. Current Development Status
+
+The project is currently under development. The primary focus is on text processing, prompt generation, visual scene generation, and integrating animation capabilities.
+
+Some features are being implemented and tested as part of the ongoing development process.
+
+7. Future Enhancements
+
+- Improve character consistency across scenes.
+- Generate longer animated video sequences.
+- Add background music and voice generation.
+- Improve scene transitions.
+- Provide multiple animation styles.
+- Optimize video generation performance.
+
+8. Live Application
+
+https://prose-to-play-19.lovable.app
+
+9. Project Repository
+
+The complete source code and development updates are maintained in this GitHub repository.
