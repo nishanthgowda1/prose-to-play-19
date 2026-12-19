@@ -108,8 +108,9 @@ export const startVideo = createServerFn({ method: "POST" })
         model: "google/veo-3.1-lite",
         instances: [{ prompt: data.prompt, ...(image ? { image } : {}) }],
         parameters: {
-          durationSeconds: Number(data.seconds),
-          resolution: hd ? "1080p" : "720p",
+          ...(hd
+            ? { resolution: "1080p" as const, durationSeconds: 8 as const }
+            : { resolution: "720p" as const, durationSeconds: data.seconds === "8" ? 8 as const : data.seconds === "6" ? 6 as const : 4 as const }),
           sampleCount: 1,
           aspectRatio: portrait ? "9:16" : "16:9",
         },
