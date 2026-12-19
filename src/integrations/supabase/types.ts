@@ -35,6 +35,7 @@ export type Database = {
           style: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           aspect?: string | null
           camera?: string | null
@@ -86,6 +87,7 @@ export type Database = {
           reserved_credits: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           credits?: number
@@ -110,6 +112,7 @@ export type Database = {
           user_id: string
           window_start: string
         }
+        ComputedFields: never
         Insert: {
           request_count?: number
           user_id: string
@@ -139,6 +142,7 @@ export type Database = {
           state: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           cost: number
           created_at?: string
@@ -170,7 +174,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      allow_prompt_expansion: { Args: never; Returns: boolean }
+      allow_prompt_expansion: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
       claim_render_reservation: {
         Args: { _cost: number; _user_id: string }
         Returns: string
