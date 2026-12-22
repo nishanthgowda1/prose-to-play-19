@@ -4,6 +4,8 @@ import { Eye, EyeOff, Loader2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable/index";
 import { AuthShell, Field, FormError } from "@/components/AuthShell";
+import { ResendConfirmation } from "@/components/ResendConfirmation";
+import { describeAuthError } from "@/lib/auth-messages";
 
 export const Route = createFileRoute("/login")({
   validateSearch: (search: Record<string, unknown>): { next?: string } =>
@@ -42,6 +44,7 @@ function LoginPage() {
   const [show, setShow] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [canResend, setCanResend] = useState(false);
 
   useEffect(() => {
     void supabase.auth.getSession().then(({ data }) => {
@@ -56,6 +59,7 @@ function LoginPage() {
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    setCanResend(false);
     if (!/^\S+@\S+\.\S+$/.test(email)) {
       setError("Enter a valid email address.");
       return;
@@ -69,12 +73,9 @@ function LoginPage() {
       const { error: err } = await supabase.auth.signInWithPassword({ email, password });
       if (err) throw err;
     } catch (err) {
-      const message = (err as Error).message;
-      setError(
-        /invalid login/i.test(message)
-          ? "That email and password combination is not recognised."
-          : message,
-      );
+      const failure = describeAuthError(err);
+      setError(failure.message);
+      setCanResend(failure.canResend);
       setBusy(false);
     }
   };
@@ -128,6 +129,7 @@ function LoginPage() {
         </div>
 
         <FormError message={error} />
+        {canResend && <ResendConfirmation email={email} />}
 
         <button
           type="submit"

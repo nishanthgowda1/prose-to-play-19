@@ -4,6 +4,8 @@ import { Loader2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable/index";
 import { SiteFooter, SiteNav } from "@/components/SiteChrome";
+import { ResendConfirmation } from "@/components/ResendConfirmation";
+import { describeAuthError } from "@/lib/auth-messages";
 
 export const Route = createFileRoute("/auth")({
   validateSearch: (search: Record<string, unknown>): { next?: string } =>
@@ -43,6 +45,7 @@ function AuthPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [canResend, setCanResend] = useState(false);
 
   useEffect(() => {
     void supabase.auth.getSession().then(({ data }) => {
@@ -58,6 +61,7 @@ function AuthPage() {
     e.preventDefault();
     setError(null);
     setNotice(null);
+    setCanResend(false);
     setBusy(true);
     try {
       if (mode === "signup") {
@@ -68,14 +72,19 @@ function AuthPage() {
         });
         if (err) throw err;
         if (!data.session) {
-          setNotice("Check your inbox and confirm your email address to finish signing up.");
+          setNotice(
+            "Check your inbox and spam folder, then open only the newest confirmation email.",
+          );
+          setCanResend(true);
         }
       } else {
         const { error: err } = await supabase.auth.signInWithPassword({ email, password });
         if (err) throw err;
       }
     } catch (err) {
-      setError((err as Error).message);
+      const failure = describeAuthError(err);
+      setError(failure.message);
+      setCanResend(failure.canResend);
     } finally {
       setBusy(false);
     }
@@ -169,6 +178,7 @@ function AuthPage() {
                 {notice}
               </p>
             )}
+            {canResend && <ResendConfirmation email={email} />}
 
             <button
               type="submit"
@@ -186,6 +196,7 @@ function AuthPage() {
               setMode(mode === "signin" ? "signup" : "signin");
               setError(null);
               setNotice(null);
+              setCanResend(false);
             }}
             className="mt-6 text-xs tracking-[0.18em] text-muted-foreground uppercase hover:text-foreground"
           >

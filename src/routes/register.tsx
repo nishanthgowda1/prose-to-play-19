@@ -4,6 +4,8 @@ import { Eye, EyeOff, Loader2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable/index";
 import { AuthShell, Field, FormError, FormNotice } from "@/components/AuthShell";
+import { ResendConfirmation } from "@/components/ResendConfirmation";
+import { describeAuthError } from "@/lib/auth-messages";
 
 export const Route = createFileRoute("/register")({
   head: () => ({
@@ -34,6 +36,7 @@ function RegisterPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [canResend, setCanResend] = useState(false);
 
   useEffect(() => {
     const { data: sub } = supabase.auth.onAuthStateChange((_e, session) => {
@@ -46,6 +49,7 @@ function RegisterPage() {
     e.preventDefault();
     setError(null);
     setNotice(null);
+    setCanResend(false);
     if (name.trim().length < 2) return setError("Enter your full name.");
     if (!/^\S+@\S+\.\S+$/.test(email)) return setError("Enter a valid email address.");
     if (password.length < 6) return setError("Password must be at least 6 characters.");
@@ -64,15 +68,13 @@ function RegisterPage() {
       });
       if (err) throw err;
       if (!data.session) {
-        setNotice("Check your inbox and confirm your email address to finish signing up.");
+        setNotice(
+          "Check your inbox and spam folder, then open only the newest confirmation email.",
+        );
+        setCanResend(true);
       }
     } catch (err) {
-      const message = (err as Error).message;
-      setError(
-        /already registered|already exists/i.test(message)
-          ? "An account with that email already exists. Try signing in."
-          : message,
-      );
+      setError(describeAuthError(err).message);
     } finally {
       setBusy(false);
     }
@@ -155,6 +157,7 @@ function RegisterPage() {
 
         <FormError message={error} />
         <FormNotice message={notice} />
+        {canResend && <ResendConfirmation email={email} />}
 
         <button
           type="submit"
